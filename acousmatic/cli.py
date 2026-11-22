@@ -38,8 +38,18 @@ def main(argv=None):
     if a.cmd == "listen":
         from .listen import listen
         out = Path(a.out) if a.out else Path("records") / Path(a.file).stem
-        listen(a.file, out, keep_stems=a.stems, engrave=not a.no_score, offline=a.offline,
-               log=lambda m: print(m, file=sys.stderr))
+        if not Path(a.file).is_file():
+            sys.exit(f"acousmatic: no such file: {a.file}")
+        from .listen import Unheard
+        try:
+            listen(a.file, out, keep_stems=a.stems, engrave=not a.no_score, offline=a.offline,
+                   log=lambda m: print(m, file=sys.stderr))
+        except Unheard as e:
+            sys.exit(f"acousmatic: {e}")
+        except RuntimeError as e:
+            if "couldn't decode" not in str(e):
+                raise
+            sys.exit(f"acousmatic: {e}")
 
 
 if __name__ == "__main__":

@@ -33,4 +33,4 @@ Measured by `bench/live.py`: the live ears hear the file once, in order (run as 
 | exact chord agrees | 0.355 | 0.417 |
 | seconds compared | 259 | 228 |
 
-The live tempo used to come from an 8-second beat tracker that leaned on librosa's 120 BPM prior, and said 123 for both songs; it's now judged the full listen's way, on the onset envelope heard so far. The live ears run at about 2.5x real time on one desktop CPU (Ryzen 7 5800X).
+The live tempo used to come from an 8-second beat tracker that leaned on librosa's 120 BPM prior, and said 123 for both songs; it's now judged the full listen's way, on the onset envelope heard so far. The live ears run at about 2.5x real time on one desktop CPU (Ryzen 7 5800X): `acousmatic live --file <mix> --fast` on the summed *Discipline* stems heard 309 s in 120 s (2.57x), 2026-11-22.

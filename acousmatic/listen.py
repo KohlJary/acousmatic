@@ -38,16 +38,49 @@ def _bar_of(bars):
     return f
 
 
+# Below these there's nothing to make a record of: digital silence, or a clip too short
+# for the separation window. Checked before anything is written, so a refusal leaves no
+# half-made record behind.
+MIN_SECONDS = 1.0
+SILENT_PEAK = 1e-5  # -100 dBFS
+
+
+class Unheard(ValueError):
+    """The input has nothing to listen to; the message says why, for a person."""
+
+
+def _strict(x):
+    """Non-finite numbers (a near-silent file's -inf LUFS) as null, so record.json is JSON
+    every parser reads, not just Python's."""
+    if isinstance(x, dict):
+        return {k: _strict(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_strict(v) for v in x]
+    if isinstance(x, (float, np.floating)):
+        return float(x) if np.isfinite(x) else None
+    if isinstance(x, np.integer):
+        return int(x)
+    if isinstance(x, np.ndarray):
+        return _strict(x.tolist())
+    return x
+
+
 def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=False):
     t_start = time.time()
+    a = path if isinstance(path, audio.Audio) else audio.load(path)
+    if a.duration < MIN_SECONDS:
+        raise Unheard(f"too short to listen to: {a.duration:.2f}s (at least {MIN_SECONDS:g}s)")
+    if not np.isfinite(a.stereo).all() or float(np.max(np.abs(a.stereo))) < SILENT_PEAK:
+        raise Unheard("nothing to hear: the audio is silent")
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     (out / "images").mkdir(exist_ok=True)
-    a = path if isinstance(path, audio.Audio) else audio.load(path)
     log(f"decoded {a.duration:.0f}s")
     st = stems.separate(a.stereo)
     log("stems")
     mix = st.mid
     rh = rhythm.analyse(mix, st.drums)
+    if len(rh.beats) < 2:
+        raise Unheard("heard no pulse at all, so there's no grid to hang a record on")
     beat_frames = librosa.time_to_frames(rh.beats, sr=SR, hop_length=stems.HOP)
     grid = rhythm.grid(rh)
     bars = rh.bars
@@ -164,7 +197,8 @@ def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=Fal
         for n, y in stem_map.items():
             sf.write(out / "stems" / f"{n}.flac", y, SR)
     rec["elapsed_s"] = round(time.time() - t_start, 1)
-    (out / "record.json").write_text(json.dumps(rec, indent=1, default=float))
+    rec = _strict(json.loads(json.dumps(rec, default=float)))
+    (out / "record.json").write_text(json.dumps(rec, indent=1, allow_nan=False))
     from .text import render
     (out / "record.md").write_text(render(rec))
     log(f"done in {rec['elapsed_s']}s -> {out}")

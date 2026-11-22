@@ -218,14 +218,19 @@ class LiveEars:
                "sound": [{"t": e["t"], "level_db": e["level_db"], "brightness_hz": e.get("brightness_hz")}
                          for e in self.events],
                "turns": self.turns[1:]}
-        (out_dir / "live.json").write_text(json.dumps(rec, indent=1))
+        from .listen import _strict
+        (out_dir / "live.json").write_text(json.dumps(_strict(rec), indent=1, allow_nan=False))
         (out_dir / "live.md").write_text(render_light(rec))
         if self.full and self.keep:
             log("full record: listening again to the song held in memory")
             from .listen import listen_audio
             stereo = np.concatenate(self.keep, axis=1)
             self.keep = []   # the song leaves memory as soon as the full listen has it
-            listen_audio(stereo, out_dir / "full", meta=meta, log=log)
+            from .listen import Unheard
+            try:
+                listen_audio(stereo, out_dir / "full", meta=meta, log=log)
+            except Unheard as e:  # the live record stands; the full one says why it isn't there
+                log(f"no full record: {e}")
             del stereo
         return rec
 

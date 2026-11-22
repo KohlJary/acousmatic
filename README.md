@@ -37,9 +37,11 @@ pip install -e .
 acousmatic listen "some song.flac" -o records/some-song --stems
 ```
 
-Anything ffmpeg can read works. You need ffmpeg, plus LilyPond if you want the engraved pages. A six-minute song takes a few minutes on a CPU.
+Python 3.11 or newer. Anything ffmpeg can read works. You need ffmpeg (and its ffprobe), plus LilyPond if you want the engraved pages (`musicxml2ly` comes with it). A six-minute song takes a few minutes on a CPU. The words are looked up online unless you pass `--offline`. Silence, or a clip under a second, gets a plain "nothing to hear" instead of a record.
 
-You get `record.md` (read it top to bottom), `record.json` (everything), `images/`, `score.musicxml`, `transcription.mid`, `score-page*.png`, and with `--stems`, the separated parts.
+You get `record.md` (read it top to bottom), `record.json` (everything; a number too quiet to measure is `null`), `images/`, `score.musicxml`, `transcription.mid`, `score*.png`, and with `--stems`, the separated parts.
+
+Tests: `pip install -e '.[test]'`, then `pytest`.
 
 ## Live
 
@@ -59,7 +61,7 @@ It hears less than the full listen does, because it only gets the song once, in 
 
 Measured, not vibed. Nine Inch Nails put out the multitracks for *The Slip* under Creative Commons, so I can sum the stems into a mix, run the ears on it, and check the answers against the real parts and the songs' own tempo and marker files. `bench/multitrack.py` does it, and the numbers are in [bench/RESULTS.md](bench/RESULTS.md).
 
-Right now: timing is solid (beats about 0.97 F on both test songs), drums are pretty good, the form is decent, bass lines are rough, and the vocal line is the weak spot. Pulling a voice out of a dense mix with nothing but DSP is hard. That's what gets worked on next. Treat the transcriptions as a sketch.
+Right now: timing is solid (beats about 0.97 F on both test songs), with one catch: on *Letting You* it counts double time (182 BPM for 91) and finds the downbeat two times in three. Kicks and hats are good, snares less so (F 0.57 and 0.40). The form is decent, bass lines are rough, and the vocal line is the weak spot. Pulling a voice out of a dense mix with nothing but DSP is hard. That's what gets worked on next. Treat the transcriptions as a sketch.
 
 ## Be decent with it
 
