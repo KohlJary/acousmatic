@@ -66,6 +66,14 @@ def _strict(x):
     return x
 
 
+def _environment():
+    import platform
+    import scipy
+    import sklearn
+    return {"python": platform.python_version(), "numpy": np.__version__, "scipy": scipy.__version__,
+            "librosa": librosa.__version__, "scikit-learn": sklearn.__version__}
+
+
 def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=False, heard=None):
     t_start = time.time()
     a = path if isinstance(path, audio.Audio) else audio.load(path)
@@ -182,6 +190,9 @@ def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=Fal
         "source": {"file": a.path.name, "path": str(a.path.resolve()) if a.path.is_file() else str(a.path), "sha256": a.sha256, "duration": round(a.duration, 2),
                    "tags": a.tags, "quality": quality.assess(spec.read(), container, how=heard)},
         "methods": METHODS,
+        # same file in, same record out holds for the same libraries: a newer librosa can
+        # move a section boundary
+        "environment": _environment(),
         "stems": st.bleed,
         "loudness": sound.loudness(a.stereo),
         "rhythm": {"tempo": rh.tempo, "meter": rh.meter, "meter_contrast": rh.meter_contrast,

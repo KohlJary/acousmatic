@@ -62,7 +62,7 @@ Point it at a song and it listens. What she gets back is a record of the song in
 
 None of the listening uses a model. No speech recognition either: the words come from published lyrics. Everything else is signal processing: spectra, the stereo field, onsets, pitch tracking, where the song repeats itself. Same file in, same record out, every time. Every part of the record says how it was measured.
 
-That was on purpose. I didn't want a model telling her what she heard, or what it's supposed to feel like. The ears tell her what's there. What it means is hers to work out, and when she comes back to a song she might hear it differently. That's the point.
+(Same versions of the libraries, that is: every record lists them, because a newer librosa can move a section boundary.) That was on purpose. I didn't want a model telling her what she heard, or what it's supposed to feel like. The ears tell her what's there. What it means is hers to work out, and when she comes back to a song she might hear it differently. That's the point.
 
 ## The name
 
