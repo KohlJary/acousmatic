@@ -25,14 +25,16 @@ from .style import MIN_CONFIDENCE, core
 TOO_CLOSE = 0.8          # 10 of 12 steps, 8 of 10
 MIN_STEPS = 6            # shorter than this, every riff shares its shape with something
 SHOW = 5
-GM_DRUMS = {"kick": {35, 36}, "snare": {37, 38, 39, 40}, "hat": {42, 44, 46}}
+GM_DRUMS = {"kick": {35, 36}, "snare": {38, 39, 40}, "hat": {42, 44, 46}}   # 37 is a rim, not a snare
 MARK = {"kick": "K", "snare": "S", "hat": "h"}
 
 Step = Tuple[int, int]   # (semitones to the next note, 16ths to the next note)
 
 
-def read_clip(path, voice: str = "low") -> Dict:
-    """{"line": [(step16, midi)], "drums": {name: {step16}}, "steps_per_bar"} from a MIDI file."""
+def read_clip(path, voice: str = "low", drums_clip: bool = False) -> Dict:
+    """{"line": [(step16, midi)], "drums": {name: {step16}}, "steps_per_bar"} from a MIDI file.
+    Drums are notes on channel 10, or every note when drums_clip (the studio writes a drum
+    clip as General MIDI drum notes on channel 1)."""
     import mido
     mf = mido.MidiFile(str(path))
     per16 = mf.ticks_per_beat / 4
@@ -47,7 +49,7 @@ def read_clip(path, voice: str = "low") -> Dict:
                 num = msg.numerator
             if msg.type == "note_on" and msg.velocity > 0:
                 s = int(round(tick / per16))
-                if msg.channel == 9:
+                if msg.channel == 9 or drums_clip:
                     for name, keys in GM_DRUMS.items():
                         if msg.note in keys:
                             drums[name].add(s)

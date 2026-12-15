@@ -37,7 +37,7 @@ def _close(a):
     try:
         recs = load(paths)
         sheet = json.loads(Path(a.style).read_text()) if a.style else None
-        clip = close.read_clip(a.clip, voice=a.voice)
+        clip = close.read_clip(a.clip, voice=a.voice, drums_clip=a.drums)
     except (ValueError, FileNotFoundError, OSError, EOFError) as e:
         sys.exit(f"acousmatic: {e}")
     seen, uniq = set(), []
@@ -50,6 +50,24 @@ def _close(a):
         sys.exit("acousmatic: no records to compare against")
     res = close.check(clip, recs, close.title_of, sheet, a.chords)
     print(json.dumps(res, indent=1) if a.json else close.render(res), end="")
+
+
+def _clips(a):
+    from . import clips
+    from .style import load
+    try:
+        first, last = (int(x) for x in (a.bars.split("-") + [a.bars])[:2])
+        if first < 1 or last < first:
+            raise ValueError
+    except ValueError:
+        sys.exit(f"acousmatic: --bars is a range like 12-16, not {a.bars!r}")
+    try:
+        rec = load([a.record])[0]
+        out = Path(a.out) if a.out else Path(a.record) / "clips" / f"bars-{first}-{last}"
+        clips.write(rec, first, last, out)
+    except (ValueError, FileNotFoundError) as e:
+        sys.exit(f"acousmatic: {e}")
+    print((out / "clips.md").read_text(), end="")
 
 
 def main(argv=None):
@@ -97,12 +115,19 @@ def main(argv=None):
     cl.add_argument("--style", help="a style sheet (style.json): which of its cells and moves the clip uses")
     cl.add_argument("--chords", help="the clip's progression as Roman numerals, like \"i VI VII i\"")
     cl.add_argument("--voice", choices=["low", "high"], default="low", help="which note of a chord is the line")
+    cl.add_argument("--drums", action="store_true", help="the clip is a drum clip (General MIDI drum notes on any channel)")
     cl.add_argument("--json", action="store_true")
+    ck = sub.add_parser("clips", help="a record's lead, bass, drums and chords as MIDI clips, with piano rolls")
+    ck.add_argument("record", help="a record's directory (where record.json is)")
+    ck.add_argument("--bars", required=True, help="which bars, like 12-16")
+    ck.add_argument("-o", "--out", help="where to write them (default: RECORD/clips/bars-A-B)")
     a = ap.parse_args(argv)
     if a.cmd == "style":
         return _style(a)
     if a.cmd == "close":
         return _close(a)
+    if a.cmd == "clips":
+        return _clips(a)
     import shutil
     if not shutil.which("ffmpeg") and not (a.cmd == "808" and a.render):
         sys.exit("acousmatic: it needs ffmpeg to read audio, and it isn't on your PATH. "

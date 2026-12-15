@@ -109,6 +109,14 @@ Reads the records of an album's songs and writes down what the album does, so yo
 
 It's arithmetic on records you already have; nothing is listened to again. The drums are the part to trust. Bass and lead come from pitch tracking on separated stems, so they're sketches, and notes it wasn't sure of are left out. "Short" means shorter than a 16th, which is length, not technique: it can't tell a palm mute from a staccato pick. Only 4/4 bars give cells and shapes so far. Records made since this version also carry the rhythm part, where guitars, keys and synths strike (heard on what's left after lead, bass and drums, so it's a sketch: [numbers](bench/RESULTS.md#the-rhythm-parts-attack-pattern)), and the sheet gives its cells too. It writes `style.json` and a `style.md` to read; anything you put in the sheet's `notes` stays when you make it again.
 
+## A record as clips
+
+```
+acousmatic clips records/papercut --bars 12-16
+```
+
+Writes a stretch of a record as MIDI clips, one file per part (lead, bass, drums, chords), the same kind of file [Orphic](https://github.com/KohlJary/orphic)'s studio writes (960 ticks a beat, drums as General MIDI drum notes on channel 1), with a `clips.md` that draws each bar as a piano roll the way the studio does: `X` a note, `=` held, `.` silence, and `?` where the record wasn't sure of a note. The drums are the part to trust; lead and bass are approximate, and the chords are plain voicings from the root, not the record's. It opens in any DAW, and `acousmatic close --drums` reads the drum clip back.
+
 ## Too close?
 
 ```
