@@ -17,5 +17,8 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = ["acousmatic"]
 
+[tool.setuptools.package-data]
+acousmatic = ["*.json"]
+
 [tool.setuptools.dynamic]
 version = {attr = "acousmatic.__version__"}

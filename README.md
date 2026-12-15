@@ -43,6 +43,14 @@ You get `record.md` (read it top to bottom), `record.json` (everything; a number
 
 Tests: `pip install -e '.[test]'`, then `pytest`.
 
+## Which settings made this 808
+
+```
+acousmatic 808 kicks/*.wav
+```
+
+Hand it 808 kicks and it says what made each one: Decay, Tone and Accent as they'd sit on the panel, how far it was re-tuned, how hard it was saturated, whether it was cut short, and how close the match is. It works by making the sound: a model of the 808's bass drum, with each knob position measured off a real unit, re-pitched and saturated the way producers do it, searched until it sounds like your kick. `acousmatic 808 --render kick.wav --decay 7.5 --tone 2.5 --semitones -3` makes one to try it on. Numbers in [bench/drum808.md](bench/drum808.md).
+
 ## Live
 
 A file on disk isn't how people hear most music. You hear it as it plays, once, in order, and it's gone. So the ears do that too.

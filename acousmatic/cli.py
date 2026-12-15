@@ -25,7 +25,16 @@ def main(argv=None):
     lv.add_argument("--events", action="store_true", help="print each second's listening as a JSON line")
     lv.add_argument("--follow-player", action="store_true",
                     help="what the media player is playing: title it from the player, stop when the track changes")
+    k8 = sub.add_parser("808", help="which settings made these 808 kicks (Decay, Tone, Accent, re-tuning, saturation)")
+    k8.add_argument("files", nargs="*", help="kick samples (any format ffmpeg reads)")
+    k8.add_argument("--json", action="store_true", help="everything, as JSON")
+    k8.add_argument("--render", metavar="OUT.wav",
+                    help="instead: write an 808 kick at --decay/--tone/--accent/--semitones/--drive")
+    for name, d in (("decay", 5.0), ("tone", 5.0), ("accent", 0.5), ("semitones", 0.0), ("drive", 0.0)):
+        k8.add_argument(f"--{name}", type=float, default=d)
     a = ap.parse_args(argv)
+    if a.cmd == "808":
+        return _kicks(a)
     if a.cmd == "live":
         import json
         from .live import listen_live
@@ -50,6 +59,41 @@ def main(argv=None):
             if "couldn't decode" not in str(e):
                 raise
             sys.exit(f"acousmatic: {e}")
+
+
+def _kicks(a):
+    import json
+    from . import drum808
+    if a.render:
+        import soundfile as sf
+        y = drum808.render(a.decay, a.tone, a.accent, a.semitones, a.drive)
+        sf.write(a.render, (0.9 * y).astype("float32"), drum808.MODEL_SR)
+        print(f"wrote {a.render}: Decay {a.decay}, Tone {a.tone}, Accent {a.accent}, "
+              f"{a.semitones:+} semitones, drive {a.drive}")
+        return
+    if not a.files:
+        sys.exit("acousmatic 808: give it some kick samples (or --render OUT.wav)")
+    rows = []
+    for f in a.files:
+        if not Path(f).is_file():
+            print(f"{f}: no such file", file=sys.stderr)
+            continue
+        y, sr = drum808._mono(f)
+        if len(y) < sr * 0.03 or float(abs(y).max()) < 1e-5:
+            print(f"{f}: too short or silent to read", file=sys.stderr)
+            continue
+        r = drum808.fit(y, sr)
+        r["file"] = f
+        rows.append(r)
+        if not a.json:
+            semis = "?" if r["retuned_semitones"] is None else f"{r['retuned_semitones']:+.1f}"
+            print(f"{Path(f).name}\n  Decay {r['decay']:g}  Tone {r['tone']:g}  Accent {r['accent']:g}  "
+                  f"re-tuned {semis} st  drive {r['drive']:g}   pitch {r.get('pitch', '?')}\n"
+                  f"  fit: {r['fit']} ({r['fit_db']} dB apart)"
+                  + "".join(f"\n  - {d}" for d in r["departures"]), flush=True)
+    if a.json:
+        from .listen import _strict
+        print(json.dumps(_strict(rows), indent=1))
 
 
 if __name__ == "__main__":
