@@ -48,3 +48,16 @@ lead: 10/10
 ```
 
 The one miss: open hats on 8ths at 144 BPM are cut off by the next hit before they've rung long enough to call open. Synthetic parts are cleaner than records, so this checks the measurements and thresholds, not real mixes. Still to check: labelled kits and the multitrack stems; piano against synth (string inharmonicity) isn't measured yet.
+
+## The rhythm part's attack pattern
+
+`bench/attack.py`, 2026-12-15, on two songs from *The Slip*: where the guitars strike (`acousmatic/attack.py`), heard on the mix's `other` stem, against the same detector on the isolated guitar tracks (Letting You: Gtrs and Gtr2; Discipline: Riff and Vostok Riff), on one grid. Window 50 ms.
+
+| Song | Strikes F | P | R | Strikes (guitars / other stem) |
+|---|---|---|---|---|
+| Letting You | 0.70 | 0.64 | 0.77 | 1663 / 2007 |
+| Discipline | 0.73 | 0.68 | 0.79 | 1487 / 1725 |
+
+About a third of what it hears on the other stem isn't the guitars: synths and keys strike there too, and the drums leak in. Raising the onset threshold doesn't fix that (at 0.45, precision only reaches 0.72-0.74 and recall falls to 0.25), so records use 0.12, the best F. On a dense, distorted mix (*Papercut*) it marks nearly every 16th in the verses; read it as where the rhythm part is busy, not as a transcription.
+
+Muted against ringing isn't benchmarked, and records don't make the call. These two songs hardly palm-mute (about 1% of the isolated guitars' strikes fall faster than 12 dB per 120 ms), and of those, the call on the mix matched none: 0 of 24 strikes the mix and the guitars shared. Records keep each strike's measured fall instead. On synthetic distorted chords (`tests/test_attack.py`) the call is right on every strike it finds; what it misses there is a chug struck while the chord before it still rings at the same level, which barely changes the band's energy. A benchmark needs palm-muted material with the guitars on their own track.

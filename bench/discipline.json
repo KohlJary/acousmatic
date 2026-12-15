@@ -1,3 +1,4 @@
 {"name": "NIN - Discipline", "dir": "$ACOUSMATIC_DATA/slip/Discipline/Discipline Multi-Tracks/Audio Files",
  "midi": "$ACOUSMATIC_DATA/slip/Discipline/Discipline Multi-Tracks/Discipline Markers and Tempo.mid",
- "roles": {"lead": ["Discipline Lead.flac"], "bass": ["Discipline Bass.flac"], "drums": ["Discipline Drums.flac", "Discipline Perc.flac"]}}
+ "roles": {"lead": ["Discipline Lead.flac"], "bass": ["Discipline Bass.flac"], "drums": ["Discipline Drums.flac", "Discipline Perc.flac"]},
+ "guitar": ["Discipline Riff.flac", "Discipline Vostok Riff.flac"]}

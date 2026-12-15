@@ -40,6 +40,9 @@ def _bar_rows(rec):
             hits = {g - g0 for g in drums.get(name, []) if g0 <= g < g1}
             if hits:
                 dr.append(f"{mark} " + "".join(mark if i in hits else "." for i in range(g1 - g0)))
+        part = {g - g0 for g in (rec.get("rhythm_part") or {}).get("hits", []) if g0 <= g < g1}
+        if part:
+            dr.append("P " + "".join("P" if i in part else "." for i in range(g1 - g0)))
         wl = " / ".join(l["text"] for l in rec.get("words", {}).get("lines", []) if b["start"] - 1e-3 <= l["start"] < b["end"] - 1e-3)
         # word by word, where each is sung (counting syllables), when the timing is published
         grid_t = rec.get("_grid")
@@ -129,6 +132,9 @@ def render(rec):
         L.append("- Words: none (instrumental)")
     else:
         L.append(f"- Words: none available ({wd.get('note') or wd.get('source')})")
+    if rec.get("rhythm_part", {}).get("hits"):
+        L.append("- Rhythm part: the P row with the drums is where the guitars, keys and synths strike "
+                 "(heard on the other stem, so it's a sketch; see rhythm_part.trust in record.json)")
     if h["cadences"]:
         L.append("- Cadences: " + "; ".join(f"bar {c['bar']} {c['kind']}" for c in h["cadences"][:12]))
     L.append(f"- Pictures: {rec['images']['overview']}, {rec['images']['stereo_field']}"

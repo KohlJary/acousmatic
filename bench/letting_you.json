@@ -1,3 +1,4 @@
 {"name": "NIN - Letting You", "dir": "$ACOUSMATIC_DATA/slip/LettingYou/Letting You Multi-Tracks/Audio FIles",
  "midi": "$ACOUSMATIC_DATA/slip/LettingYou/Letting You Multi-Tracks/Letting You Markers and Tempo.mid",
- "roles": {"lead": ["LettingU LV.flac"], "bass": ["LettingU Bass.flac"], "drums": ["LettingU Drums.flac"]}}
+ "roles": {"lead": ["LettingU LV.flac"], "bass": ["LettingU Bass.flac"], "drums": ["LettingU Drums.flac"]},
+ "guitar": ["LettingU Gtrs.flac", "LettingU Gtr2.flac"]}

@@ -117,3 +117,11 @@ def test_render_says_how_far_to_trust_it():
     md = render(style_sheet([record("One")]))
     assert "Drums strong" in md and "approximate" in md
     assert load  # imported for the CLI test's path
+
+
+def test_rhythm_part_cells_come_from_records_that_have_them():
+    with_part = record("One")
+    with_part["rhythm_part"] = {"hits": [g0(n, s) for n in range(1, 5) for s in (0, 3, 6, 10)]}
+    sheet = style_sheet([with_part, record("Two")])
+    assert sheet["rhythm_cells"]["rhythm_part"] == [{"pattern": "P..P..P...P.....", "bars": 4, "songs": ["One"]}]
+    assert "rhythm part" in sheet["trust"] and "muted" in sheet["trust"]

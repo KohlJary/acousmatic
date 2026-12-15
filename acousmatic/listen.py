@@ -20,6 +20,7 @@ METHODS = {
     "form": "DSP: Laplacian structural segmentation, k-means seed 0",
     "lead_and_bass_notes": "DSP: pYIN pitch tracking on the stems, snapped to a 16th grid",
     "drums": "DSP: band-limited onset detection on the percussive stem",
+    "rhythm_part": "DSP: onsets on the other stem in 80 Hz-4 kHz, snapped to the 16th grid; the low mids' fall after each",
     "theory": "rules over the chords and notes",
     "sound": "measurements: loudness (BS.1770), spectrum, flatness, mid/side and L/R energy",
     "instruments": "DSP measurements per hit and per part (decay, pitch, bursts, ring, timing against a fitted grid, held pitch, noisiness), with fixed thresholds",
@@ -116,6 +117,8 @@ def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=Fal
     lead_notes, lead_voiced = notes.lead_line(st.lead, grid, track=lead_track)
     bass_notes, _ = notes.bass_line(st.bass, grid)
     drum_hits = notes.drums(st.drums, grid)
+    from . import attack
+    part = attack.record_form(attack.rhythm_part(st.other, grid, float(np.sqrt(np.mean(st.mid ** 2)))))
     from . import instruments
     inst = instruments.all_parts(st, mono_all, rh.tempo, bass_notes, lead_track)
     del lead_track
@@ -205,6 +208,7 @@ def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=Fal
         "rhythm_phase_shifted": rh.phase_shifted,
         "notes": {"lead": lead_notes, "bass": bass_notes, "lead_voiced_share": round(lead_voiced, 3)},
         "drums": drum_hits,
+        **({"rhythm_part": part} if part else {}),
         "instruments": inst,
         "words": wd,
         "images": {"overview": "images/overview.png", "stereo_field": "images/stereo-field.png"},

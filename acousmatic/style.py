@@ -3,8 +3,9 @@
 Deterministic, from records already made (`acousmatic listen`); nothing is heard
 again and no model is involved. For every song on the album it reads, bar by bar:
 
-  - rhythm cells: each bar's 16-step pattern for kick, snare and hats, and the
-    ones that recur;
+  - rhythm cells: each bar's 16-step pattern for kick, snare and hats, and for the
+    rhythm part (where guitars, keys and synths strike, from records that have it),
+    and the ones that recur;
   - harmonic moves: the chord changes as Roman numerals, so they hold in any key
     (two, three and four chords in a row, repeats folded, colour like maj7 or
     sus2 folded too, so VImaj7 counts as VI);
@@ -35,6 +36,7 @@ MIN_CONFIDENCE = 0.3
 TOP = 8
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 DRUMS = (("kick", "K"), ("snare", "S"), ("hat", "h"))
+PARTS = DRUMS + (("rhythm_part", "P"),)   # the rhythm part: where guitars, keys and synths strike
 CORE = re.compile(r"^[b#]?(?:VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(?:o|°|\+)?")
 
 
@@ -94,8 +96,10 @@ def bar_parts(rec):
         if steps != 16:
             continue
         row = {"bar": b["n"], "cells": {}, "parts": {}}
-        for name, mark in DRUMS:
-            hits = {g - g0 for g in drums.get(name, []) if g0 <= g < g0 + 16}
+        part = (rec.get("rhythm_part") or {}).get("hits", [])
+        for name, mark in PARTS:
+            src = part if name == "rhythm_part" else drums.get(name, [])
+            hits = {g - g0 for g in src if g0 <= g < g0 + 16}
             if hits:
                 row["cells"][name] = "".join(mark if i in hits else "." for i in range(16))
         for part in ("bass", "lead"):
@@ -144,8 +148,8 @@ def style_sheet(recs: list[dict], keep_notes: list | None = None) -> dict:
     albums = sorted({t.get("album") for t in tags if t.get("album")})
     artists = sorted({t.get("artist") for t in tags if t.get("artist")})
 
-    cells = {name: Counter() for name, _ in DRUMS}
-    cell_songs = {name: defaultdict(set) for name, _ in DRUMS}
+    cells = {name: Counter() for name, _ in PARTS}
+    cell_songs = {name: defaultdict(set) for name, _ in PARTS}
     shapes = {p: Counter() for p in ("bass", "lead")}
     shape_songs = {p: defaultdict(set) for p in ("bass", "lead")}
     part_stats = {p: {"midis": [], "per_bar": [], "short": 0, "notes": 0, "intervals": Counter(),
@@ -221,9 +225,10 @@ def style_sheet(recs: list[dict], keep_notes: list | None = None) -> dict:
         "method": (f"Deterministic, from {len(recs)} listening record(s) ({bars16} bars of 4/4 read); "
                    f"no audio heard again and no model. Notes under confidence {MIN_CONFIDENCE} left out."),
         "trust": "Drums strong. Bass and lead approximate (pitch tracking on separated stems). "
-                 "'Short' is a note under a 16th: length, not technique. Harmonic moves fold chord colour "
+                 "The rhythm part's cells are a sketch (strikes on the other stem: F about 0.7 against isolated "
+                 "guitars), and say nothing yet about muted against ringing. 'Short' is a note under a 16th: length, not technique. Harmonic moves fold chord colour "
                  "(VImaj7 and VIsus2 count as VI).",
-        "rhythm_cells": {name: _top(cells[name], cell_songs[name]) for name, _ in DRUMS},
+        "rhythm_cells": {name: _top(cells[name], cell_songs[name]) for name, _ in PARTS},
         "harmonic_moves": {f"{k}_chords": _top(moves[k], move_songs[k], unit="times") for k in (2, 3, 4)},
         "riffs": {"bass": part_summary("bass"), "lead": part_summary("lead")},
         "ranges": {
