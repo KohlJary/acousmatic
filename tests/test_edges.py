@@ -59,3 +59,19 @@ def test_a_listen_ends_with_what_it_heard_on_screen(tmp_path, capsys):
     cli.main(["listen", str(p), "-o", str(tmp_path / "out"), "--offline", "--no-score"])
     out = capsys.readouterr().out
     assert "BPM" in out and "what each part is" in out and "no model listened" in out
+
+
+def test_zoom_listens_again_closer(tmp_path, capsys):
+    import soundfile as sf
+    from test_synthetic import song
+    p = tmp_path / "s.wav"
+    sf.write(p, song(loops=2).T, SR_HI)
+    cli.main(["listen", str(p), "-o", str(tmp_path / "rec"), "--offline", "--no-score"])
+    capsys.readouterr()
+    cli.main(["zoom", str(tmp_path / "rec"), "--bars", "2-3", "--no-score"])
+    out = capsys.readouterr().out
+    assert "bars 2–3, closer" in out and "chords by beat" in out and "The spectrum here" in out
+    z = json.loads((tmp_path / "rec" / "zoom" / "bars-2-3" / "zoom.json").read_text())
+    assert z["bars"] == [2, 3] and z["spectrum_peaks"]["mix"]
+    with pytest.raises(SystemExit):
+        cli.main(["zoom", str(tmp_path / "rec"), "--bars", "999"])

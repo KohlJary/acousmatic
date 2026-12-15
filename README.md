@@ -82,6 +82,14 @@ You get `record.md` (read it top to bottom), `record.json` (everything; a number
 
 Tests: `pip install -e '.[test]'`, then `pytest`.
 
+## Listening again, closer
+
+```
+acousmatic zoom records/some-song --bars 33-36
+```
+
+Takes a few bars of a record and listens to just those, finer: notes on a 32nd grid with how many milliseconds each lands off it and how many cents off pitch, every drum hit's exact time against the beat, the chord on every beat, the passage's spectrum to about 1 Hz with each partial named as a note, a picture fine in pitch and one fine in time, and a score of it at half speed. A few seconds, not minutes.
+
 ## Which settings made this 808
 
 ```

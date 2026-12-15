@@ -179,7 +179,7 @@ def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=Fal
     container = quality.probe(a.path) if a.path.is_file() else None
     rec = {
         "schema": SCHEMA, "acousmatic": __version__,
-        "source": {"file": a.path.name, "path": str(a.path), "sha256": a.sha256, "duration": round(a.duration, 2),
+        "source": {"file": a.path.name, "path": str(a.path.resolve()) if a.path.is_file() else str(a.path), "sha256": a.sha256, "duration": round(a.duration, 2),
                    "tags": a.tags, "quality": quality.assess(spec.read(), container, how=heard)},
         "methods": METHODS,
         "stems": st.bleed,

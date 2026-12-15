@@ -35,6 +35,12 @@ def main(argv=None):
                     help="instead: write an 808 kick at --decay/--tone/--accent/--semitones/--drive")
     for name, d in (("decay", 5.0), ("tone", 5.0), ("accent", 0.5), ("semitones", 0.0), ("drive", 0.0)):
         k8.add_argument(f"--{name}", type=float, default=d)
+    zm = sub.add_parser("zoom", help="listen again, closer: a few bars of a record at finer detail")
+    zm.add_argument("record", help="a record's directory (where record.json is)")
+    zm.add_argument("--bars", required=True, help="which bars, like 12-16")
+    zm.add_argument("--file", help="the audio, if it has moved since the record was made")
+    zm.add_argument("-o", "--out", help="where to write it (default: RECORD/zoom/bars-A-B)")
+    zm.add_argument("--no-score", action="store_true")
     a = ap.parse_args(argv)
     import shutil
     if not shutil.which("ffmpeg") and not (a.cmd == "808" and a.render):
@@ -42,6 +48,18 @@ def main(argv=None):
                  "Install it (apt install ffmpeg / brew install ffmpeg / pacman -S ffmpeg), then try again.")
     if a.cmd == "808":
         return _kicks(a)
+    if a.cmd == "zoom":
+        from .zoom import zoom
+        if not (Path(a.record) / "record.json").is_file():
+            sys.exit(f"acousmatic: no record.json in {a.record} (make one first: acousmatic listen SONG -o DIR)")
+        try:
+            z = zoom(a.record, a.bars, audio_path=a.file, out_dir=a.out, engrave=not a.no_score,
+                     log=lambda m: print(m, file=sys.stderr))
+        except (ValueError, FileNotFoundError) as e:
+            sys.exit(f"acousmatic: {e}")
+        out = Path(a.out) if a.out else Path(a.record) / "zoom" / f"bars-{z['bars'][0]}-{z['bars'][1]}"
+        print((out / "zoom.md").read_text())
+        return
     if a.cmd == "live":
         import json
         from .live import listen_live
