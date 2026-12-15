@@ -74,7 +74,7 @@ def test_distorted_against_clean():
     chord = sum(0.1 * sum(np.sin(2 * np.pi * k * f * t) / k for k in range(1, int(10000 / f)))
                 for f in (82.4, 123.5, 164.8))
     assert I.other(chord)["kind"].startswith("clean")
-    assert I.other(np.tanh(10 * chord))["kind"].startswith("distorted")
+    assert I.other(np.tanh(10 * chord))["kind"].startswith("rough")
 
 
 def test_a_full_listen_says_what_each_part_is(tmp_path):

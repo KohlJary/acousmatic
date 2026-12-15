@@ -9,6 +9,8 @@ verse or a hook is for the listener to say.
 """
 from __future__ import annotations
 
+import inspect
+
 import librosa
 import numpy as np
 import scipy
@@ -16,6 +18,11 @@ from sklearn.cluster import KMeans
 
 from .audio import SR
 from .stems import HOP
+
+
+# librosa 1.1 renamed recurrence_matrix's sym= to mutual=; say it whichever way this one knows
+_MUTUAL = ({"mutual": True} if "mutual" in inspect.signature(librosa.segment.recurrence_matrix).parameters
+           else {"sym": True})
 
 
 def embed(mix, beat_frames):
@@ -29,7 +36,7 @@ def embed(mix, beat_frames):
     if Csync.shape[1] < 16:
         return None
     R = librosa.segment.recurrence_matrix(librosa.feature.stack_memory(Csync, n_steps=4, mode="edge"),
-                                          width=3, mode="affinity", sym=True)
+                                          width=3, mode="affinity", **_MUTUAL)
     Rf = librosa.segment.path_enhance(R, 15)
     path_distance = np.sum(np.diff(Msync, axis=1) ** 2, axis=0)
     sigma = np.median(path_distance) + 1e-9

@@ -36,6 +36,10 @@ def main(argv=None):
     for name, d in (("decay", 5.0), ("tone", 5.0), ("accent", 0.5), ("semitones", 0.0), ("drive", 0.0)):
         k8.add_argument(f"--{name}", type=float, default=d)
     a = ap.parse_args(argv)
+    import shutil
+    if not shutil.which("ffmpeg") and not (a.cmd == "808" and a.render):
+        sys.exit("acousmatic: it needs ffmpeg to read audio, and it isn't on your PATH. "
+                 "Install it (apt install ffmpeg / brew install ffmpeg / pacman -S ffmpeg), then try again.")
     if a.cmd == "808":
         return _kicks(a)
     if a.cmd == "live":
@@ -54,15 +58,18 @@ def main(argv=None):
         if not Path(a.file).is_file():
             sys.exit(f"acousmatic: no such file: {a.file}")
         from .listen import Unheard
+        print(f"listening to {Path(a.file).name} (about a minute per two minutes of song, on a CPU)", file=sys.stderr)
         try:
-            listen(a.file, out, keep_stems=a.stems, engrave=not a.no_score, offline=a.offline,
-                   log=lambda m: print(m, file=sys.stderr))
+            rec = listen(a.file, out, keep_stems=a.stems, engrave=not a.no_score, offline=a.offline,
+                         log=lambda m: print(f"  {m}", file=sys.stderr))
         except Unheard as e:
             sys.exit(f"acousmatic: {e}")
         except RuntimeError as e:
             if "couldn't decode" not in str(e):
                 raise
             sys.exit(f"acousmatic: {e}")
+        from .summary import terminal
+        print(terminal(rec, out))
 
 
 def _kicks(a):

@@ -6,7 +6,8 @@
   (2-5 kHz) in the first milliseconds. The low end is read from the whole mix, because a
   long 808 is sustained enough that harmonic/percussive separation hands it to the bass.
 - Snare or clap: a clap is several hands, a few milliseconds apart: three or more bursts
-  in the first 35 ms of the hit. A snare is one burst, often with a drum's tone under it.
+  in the first 35 ms of the hit, with little drum tone under them. A snare is one burst
+  (or a roll's several) over a drum's tone.
 - Hats: open (rings past 120 ms) or closed (gone within 80 ms).
 - Programmed or played: how far hits sit from a strict grid (fitted to the hits
   themselves, a few bars at a time), how alike their levels are, and how alike their
@@ -14,8 +15,9 @@
 - The lead: sung (pitch held on notes), spoken or rapped (pitch moving, notes too short
   to hold), screamed (loud, noisy, little steady pitch).
 - The bass: plucked (each note dies away) or sustained (holds its level, as a synth does).
-- The other parts: distorted or clean (the noise distortion leaves between partials), and
-  palm-muted chugs (short, damped low notes, on a distorted part).
+- The other parts: clean (clear partials with quiet between them) or rough and dense
+  (distortion fills the gaps, and so does a big ensemble: the measure can't tell those
+  apart), and palm-muted chugs (short, damped low notes, on a rough part).
 
 Every verdict comes with the numbers it was made from; where the evidence is thin it
 says so instead of guessing.
@@ -198,8 +200,12 @@ def snare(drums, times) -> Optional[Dict]:
     clap_share = float(np.mean(np.array(bursts) >= 3))
     ev = {"hits_measured": len(bursts), "median_bursts": float(np.median(bursts)),
           "share_with_3plus_bursts": round(clap_share, 2), "body_vs_noise_db": round(float(np.median(tone)), 1)}
-    if clap_share >= 0.6:
+    # a clap is hands, not a drum: several bursts and little body under them (a snare roll
+    # or a flam has bursts too, over a drum's tone)
+    if clap_share >= 0.6 and ev["body_vs_noise_db"] <= -14:
         kind = "clap: several bursts a few milliseconds apart"
+    elif clap_share >= 0.6:
+        kind = "snare, with rolls or flams: several strokes close together over the drum's tone"
     elif clap_share <= 0.2:
         kind = "snare: one burst" + (", with the drum's tone under it" if ev["body_vs_noise_db"] > -12 else "")
     else:
@@ -434,13 +440,13 @@ def other(other_y, ref_rms: float = 0.0) -> Optional[Dict]:
           "low_mid_fall_120ms_db": round(float(np.median(damped)), 1) if damped else None}
     words = []
     if flat >= 0.02:
-        words.append("distorted (noise between the partials)")
+        words.append("rough and dense: distorted, or many instruments at once (noise between the partials)")
     elif flat <= 0.01:
         words.append("clean")
     else:
         words.append("lightly driven or bright")
     # chugs are a distorted guitar's (a kit's toms and snare body leak into the low mids too)
-    if words[0].startswith("distorted") and rate >= 3.0 and damped and np.median(damped) >= 12:
+    if words[0].startswith("rough") and rate >= 3.0 and damped and np.median(damped) >= 12:
         words.append("palm-muted chugs in the low mids")
     return {"kind": "; ".join(words), "evidence": ev}
 

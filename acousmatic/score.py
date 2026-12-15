@@ -95,4 +95,6 @@ def build(rec, out: Path):
             subprocess.run(["lilypond", "--png", "-dresolution=100", "-o", str(out / "score"), str(ly)],
                            capture_output=True, timeout=600, cwd=out)
             pages = sorted(p.name for p in out.glob("score*.png"))
+        for junk in out.glob("score.ly~"):   # musicxml2ly's backup copy
+            junk.unlink()
     return {"musicxml": xml.name, "midi": "transcription.mid", "pages": pages}

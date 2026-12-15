@@ -49,3 +49,13 @@ def test_cli_says_plainly_when_the_file_is_missing(capsys):
 def test_one_version():
     assert 'dynamic = ["version"]' in (Path(__file__).parents[1] / "pyproject.toml").read_text()
     assert __version__.count(".") == 2
+
+
+def test_a_listen_ends_with_what_it_heard_on_screen(tmp_path, capsys):
+    import soundfile as sf
+    from test_synthetic import song
+    p = tmp_path / "s.wav"
+    sf.write(p, song(loops=2).T, SR_HI)
+    cli.main(["listen", str(p), "-o", str(tmp_path / "out"), "--offline", "--no-score"])
+    out = capsys.readouterr().out
+    assert "BPM" in out and "what each part is" in out and "no model listened" in out

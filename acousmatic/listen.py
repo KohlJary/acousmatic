@@ -111,7 +111,7 @@ def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=Fal
     from . import instruments
     inst = instruments.all_parts(st, mono_all, rh.tempo, bass_notes, lead_track)
     del lead_track
-    log("instruments: " + "; ".join(f"{k} {v['kind'].split(':')[0]}" for k, v in inst.items()))
+    log(f"instruments: {', '.join(inst)}")
     log(f"notes: lead {len(lead_notes)}, bass {len(bass_notes)}, drum hits {sum(len(v) for v in drum_hits.values())}")
 
     from . import words as W
