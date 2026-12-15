@@ -108,6 +108,13 @@ def render(rec):
     lg = rec["form"].get("large") or []
     if lg:
         L.append("- Large-scale form: " + ", ".join(f"{s['label']} bars {s['start_bar']}–{s['end_bar']}" for s in lg))
+    inst = rec.get("instruments") or {}
+    if inst:
+        L.append("- What each part is (measured; the numbers are in record.json):")
+        for name, label in (("kick", "kick"), ("snare", "snare"), ("hats", "hats"), ("drums_feel", "the drums"),
+                            ("bass", "bass"), ("lead", "lead"), ("other", "other parts")):
+            if name in inst:
+                L.append(f"  - {label}: {inst[name]['kind']}")
     es = rec["stems"]["energy_share"]
     L.append(f"- Energy by stem: lead {es['lead']}, bass {es['bass']}, drums {es['drums']}, other {es['other']}")
     wd = rec.get("words") or {}

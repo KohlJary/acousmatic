@@ -32,12 +32,14 @@ def _onset_frames(y, lo=None, hi=None):
     return set(int(x) for x in on)
 
 
-def line(y, fmin, fmax, grid, frame_length=2048, min_dur=0.08, vthresh=0.1, onset_band=None):
+def line(y, fmin, fmax, grid, frame_length=2048, min_dur=0.08, vthresh=0.1, onset_band=None, track=None):
     """A monophonic line: pYIN pitch, its voiced/unvoiced decision (a distorted bass is
     voiced with low confidence, so the floor is low), lightly smoothed, split into notes
     where the pitch moves a semitone or a new onset starts."""
     f0, voiced, vprob = librosa.pyin(y, fmin=fmin, fmax=fmax, sr=SR, frame_length=frame_length, hop_length=HOP_P)
     times = librosa.times_like(f0, sr=SR, hop_length=HOP_P)
+    if track is not None:   # the raw pitch track, for whoever wants to judge the voice
+        track.update(f0=f0, vprob=vprob, hop=HOP_P)
     keep = voiced & (vprob >= vthresh)
     midi = librosa.hz_to_midi(np.where(keep, f0, np.nan))
     # median-smooth voiced runs over 5 frames (about 60 ms)
@@ -91,8 +93,9 @@ def line(y, fmin, fmax, grid, frame_length=2048, min_dur=0.08, vthresh=0.1, onse
     return clean, voiced_share
 
 
-def lead_line(lead, grid):
-    return line(lead, fmin=librosa.note_to_hz("E2"), fmax=librosa.note_to_hz("C6"), grid=grid, vthresh=0.2)
+def lead_line(lead, grid, track=None):
+    return line(lead, fmin=librosa.note_to_hz("E2"), fmax=librosa.note_to_hz("C6"), grid=grid, vthresh=0.2,
+                track=track)
 
 
 def bass_line(bass, grid):

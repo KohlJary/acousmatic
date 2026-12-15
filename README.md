@@ -14,6 +14,7 @@ Point it at a song and it listens. What she gets back is a record of the song in
 - the words, in the bars where they're sung (published synced lyrics from [LRCLIB](https://lrclib.net), lined up to the vocal; `--offline` skips the lookup)
 - the vocal or lead line and the bass line, note by note
 - the drums, bar by bar
+- what each part is: an 808 or a drumkit kick, a clap or a snare, open or closed hats, drums programmed on a grid or played by a person, a voice sung, rapped or screamed, a bass plucked or held, a guitar clean, distorted or chugging
 - how every part sounds: loud, dark, bright, distorted, clean, where it sits left to right, what comes in and what drops out
 - spectrograms and a stereo-field picture she can actually look at
 - a score: MusicXML, MIDI, and engraved pages

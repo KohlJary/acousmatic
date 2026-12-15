@@ -34,3 +34,17 @@ Measured by `bench/live.py`: the live ears hear the file once, in order (run as 
 | seconds compared | 259 | 228 |
 
 The live tempo used to come from an 8-second beat tracker that leaned on librosa's 120 BPM prior, and said 123 for both songs; it's now judged the full listen's way, on the onset envelope heard so far. The live ears run at about 2.5x real time on one desktop CPU (Ryzen 7 5800X): `acousmatic live --file <mix> --fast` on the summed *Discipline* stems heard 309 s in 120 s (2.57x), 2026-11-22.
+
+## What each instrument is (synthetic)
+
+`bench/instruments_synth.py`, 2026-12-14: ten synthetic songs through the full listen (separation, then the instrument reads on the stems), five programmed (808 kick, clap, closed hats on a strict grid, a sung lead) and five played (kit kick, snare, open hats, 12 ms timing spread, 2.5 dB level spread, a spoken lead), at 78 to 144 BPM.
+
+```
+kick: 10/10
+snare: 10/10
+hats: 9/10
+drums_feel: 10/10
+lead: 10/10
+```
+
+The one miss: open hats on 8ths at 144 BPM are cut off by the next hit before they've rung long enough to call open. Synthetic parts are cleaner than records, so this checks the measurements and thresholds, not real mixes. Still to check: labelled kits and the multitrack stems; piano against synth (string inharmonicity) isn't measured yet.
