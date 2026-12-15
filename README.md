@@ -109,6 +109,14 @@ Reads the records of an album's songs and writes down what the album does, so yo
 
 It's arithmetic on records you already have; nothing is listened to again. The drums are the part to trust. Bass and lead come from pitch tracking on separated stems, so they're sketches, and notes it wasn't sure of are left out. "Short" means shorter than a 16th, which is length, not technique: it can't tell a palm mute from a staccato pick. Only 4/4 bars give cells and shapes so far. Records made since this version also carry the rhythm part, where guitars, keys and synths strike (heard on what's left after lead, bass and drums, so it's a sketch: [numbers](bench/RESULTS.md#the-rhythm-parts-attack-pattern)), and the sheet gives its cells too. It writes `style.json` and a `style.md` to read; anything you put in the sheet's `notes` stays when you make it again.
 
+## Against a reference
+
+```
+acousmatic reference records/my-render records/a-song-i-love
+```
+
+The way producers check a mix against a record they love: your record (a render, heard like any record) against a reference, song-wide. How much louder or quieter, and how much the peaks stand over the body; which bands have more or less than the reference's share (sub, bass, low mids, mids, presence, air), in dB; where it's wider or narrower; and whether it's busier or sparser, in notes and hits a bar. Differences too small to hear in a mix stay out of the summary and in the numbers. It's arithmetic on the two records; nothing is heard again.
+
 ## A record as clips
 
 ```

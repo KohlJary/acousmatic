@@ -70,6 +70,19 @@ def _clips(a):
     print((out / "clips.md").read_text(), end="")
 
 
+def _reference(a):
+    import json
+    from . import reference
+    from .close import title_of
+    from .style import load
+    try:
+        mine, theirs = load([a.mine, a.theirs])
+    except (ValueError, FileNotFoundError) as e:
+        sys.exit(f"acousmatic: {e}")
+    res = reference.compare(mine, theirs)
+    print(json.dumps(res, indent=1) if a.json else reference.render(res, title_of(mine), title_of(theirs)), end="")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="acousmatic", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -117,6 +130,10 @@ def main(argv=None):
     cl.add_argument("--voice", choices=["low", "high"], default="low", help="which note of a chord is the line")
     cl.add_argument("--drums", action="store_true", help="the clip is a drum clip (General MIDI drum notes on any channel)")
     cl.add_argument("--json", action="store_true")
+    rf = sub.add_parser("reference", help="your record against a reference: loudness, band balance, width, density")
+    rf.add_argument("mine", help="your record's directory (a render, heard like any record)")
+    rf.add_argument("theirs", help="the reference record's directory")
+    rf.add_argument("--json", action="store_true")
     ck = sub.add_parser("clips", help="a record's lead, bass, drums and chords as MIDI clips, with piano rolls")
     ck.add_argument("record", help="a record's directory (where record.json is)")
     ck.add_argument("--bars", required=True, help="which bars, like 12-16")
@@ -128,6 +145,8 @@ def main(argv=None):
         return _close(a)
     if a.cmd == "clips":
         return _clips(a)
+    if a.cmd == "reference":
+        return _reference(a)
     import shutil
     if not shutil.which("ffmpeg") and not (a.cmd == "808" and a.render):
         sys.exit("acousmatic: it needs ffmpeg to read audio, and it isn't on your PATH. "
