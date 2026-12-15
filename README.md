@@ -16,6 +16,7 @@ Point it at a song and it listens. What she gets back is a record of the song in
 - the drums, bar by bar
 - what each part is: an 808 or a drumkit kick, a clap or a snare, open or closed hats, drums programmed on a grid or played by a person, a voice sung, rapped or screamed, a bass plucked or held, a guitar clean, distorted or chugging
 - how every part sounds: loud, dark, bright, distorted, clean, where it sits left to right, what comes in and what drops out
+- what shape the audio was in: the codec, and where the content stops (an MP3's brick wall at 16 kHz; a FLAC that was an MP3 first), and which numbers that makes less sure
 - spectrograms and a stereo-field picture she can actually look at
 - a score: MusicXML, MIDI, and engraved pages
 
@@ -64,7 +65,7 @@ That listens to whatever the computer is playing (the system output, through Pul
 
 No audio gets written anywhere. It sits in memory as long as the listening needs it, then it's gone. `--full` holds the whole song in memory until it ends, runs the complete listen on it, and then drops it. Same rule both ways: a record, never a copy. `--file song.flac` plays a file at real speed instead, and `--events` prints each second as a JSON line.
 
-It hears less than the full listen does, because it only gets the song once, in order, the way you do. `bench/live.py` measures how much less, on two songs from *The Slip*: it lands the full listen's tempo on both, the key on one (on the other it hears the relative major, same notes, wrong home), and the same chord root about two seconds in three (69% and 63%). The exact chord matches far less often (36% and 42%); most of the misses are in the extensions, like a seventh the full listen didn't hear. The full listen isn't ground truth for chords either. Treat it as a first listen. Numbers in [bench/RESULTS.md](bench/RESULTS.md).
+Live records say how they were heard (streamed from a player, a file at real speed) and what shape the stream was in, measured off its spectrum, so a record from a 128 kbps stream doesn't pass for one from a CD. It hears less than the full listen does, because it only gets the song once, in order, the way you do. `bench/live.py` measures how much less, on two songs from *The Slip*: it lands the full listen's tempo on both, the key on one (on the other it hears the relative major, same notes, wrong home), and the same chord root about two seconds in three (69% and 63%). The exact chord matches far less often (36% and 42%); most of the misses are in the extensions, like a seventh the full listen didn't hear. The full listen isn't ground truth for chords either. Treat it as a first listen. Numbers in [bench/RESULTS.md](bench/RESULTS.md).
 
 ## How good is it
 

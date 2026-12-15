@@ -85,6 +85,10 @@ def render(rec):
     harmony_line = (f"- Harmony read clearly for {round(100 * clear / tot)}% of the song; chords marked ? fit their "
                     "template poorly (a moving line, a dense or distorted texture) and are a guess")
     L.append("## At a glance")
+    q = src.get("quality")
+    if q:
+        from .quality import summary
+        L.append(f"- Source: {summary(q)}")
     L.append(f"- Length {_mmss(src['duration'])}; {len(rh['bars'])} bars of {rh['meter']}/4 at about {rh['tempo']:.0f} BPM "
              f"(meter call: contrast {rh['meter_contrast'].get(rh['meter'])}; others {rh['meter_contrast']})")
     cb = rh.get("carried_beats") or {}

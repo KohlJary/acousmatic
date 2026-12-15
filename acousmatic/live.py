@@ -22,7 +22,7 @@ from typing import Callable, Dict, List, Optional
 import librosa
 import numpy as np
 
-from . import form, harmony
+from . import form, harmony, quality
 from .audio import SR, SR_HI
 
 HOP = 512
@@ -34,8 +34,12 @@ TURN_GAP_S = 8.0      # sections shorter than this aren't called
 
 
 class LiveEars:
-    def __init__(self, emit: Optional[Callable[[Dict], None]] = None, full: bool = False):
+    def __init__(self, emit: Optional[Callable[[Dict], None]] = None, full: bool = False,
+                 how: str = "live", container: Optional[Dict] = None):
         self.emit = emit or (lambda e: None)
+        self.how = how                  # streamed, a file at real speed, a microphone
+        self.container = container      # what a file's container says, when there is one
+        self.spectrum = quality.Spectrum()   # the long-term spectrum: numbers, for the bandwidth
         self.full = full
         self.ring = deque()          # recent mono audio at SR, at most WIN_S
         self.ring_n = 0
@@ -60,6 +64,7 @@ class LiveEars:
         """A block of stereo audio at SR_HI, (2, n), as it arrives."""
         if self.full:
             self.keep.append(stereo_hi.astype(np.float32).copy())
+        self.spectrum.feed(stereo_hi)
         mono = librosa.resample(stereo_hi.mean(axis=0).astype(np.float32), orig_sr=SR_HI, target_sr=SR)
         self.pending = np.concatenate([self.pending, mono])
         step = int(STEP_S * SR)
@@ -213,7 +218,9 @@ class LiveEars:
             c = e.get("chord")
             if c and (not chords or chords[-1]["chord"] != c):
                 chords.append({"t": e["t"] - STEP_S, "chord": c})
-        rec = {"schema": "acousmatic-live-1", "heard": "live, as it played; no audio kept", "meta": meta,
+        q = quality.assess(self.spectrum.read(), self.container, how=self.how)
+        rec = {"schema": "acousmatic-live-1", "heard": f"live, as it played ({self.how}); no audio kept",
+               "source_quality": q, "meta": meta,
                "duration_s": round(dur, 1), "tempo": tempo, "key": key, "sections": secs, "chords": chords,
                "sound": [{"t": e["t"], "level_db": e["level_db"], "brightness_hz": e.get("brightness_hz")}
                          for e in self.events],
@@ -228,7 +235,7 @@ class LiveEars:
             self.keep = []   # the song leaves memory as soon as the full listen has it
             from .listen import Unheard
             try:
-                listen_audio(stereo, out_dir / "full", meta=meta, log=log)
+                listen_audio(stereo, out_dir / "full", meta=meta, log=log, heard=self.how)
             except Unheard as e:  # the live record stands; the full one says why it isn't there
                 log(f"no full record: {e}")
             del stereo
@@ -242,6 +249,8 @@ def render_light(rec: Dict) -> str:
     L = [f"# {title}", "", f"{m.get('artist', '')}".strip(), "",
          "Heard live, as it played. No audio was kept; this is what I remember.", "",
          "## At a glance"]
+    if rec.get("source_quality"):
+        L.append(f"- Source: {quality.summary(rec['source_quality'])}")
     L.append(f"- {int(rec['duration_s'] // 60)}:{int(rec['duration_s'] % 60):02d} long"
              + (f", about {rec['tempo']} BPM" if rec.get("tempo") else ""))
     if k:
@@ -307,10 +316,16 @@ def now_playing(player: Optional[str] = None) -> Optional[Dict]:
 def listen_live(source: str, out_dir: Path, path: Optional[str] = None, meta: Optional[Dict] = None,
                 full: bool = False, max_s: Optional[float] = None, quiet_end_s: float = 8.0,
                 realtime: bool = True, on_event=None, log=print, follow_player: bool = False) -> Dict:
-    ears = LiveEars(emit=on_event, full=full)
+    playing = now_playing() if follow_player else None
+    if source == "file":
+        how, container = "a file, played at real speed", quality.probe(path)
+    elif playing:
+        how, container = f"streamed: what {playing['player']} played, through the system's output", None
+    else:
+        how, container = "what the computer played, through the system's output", None
+    ears = LiveEars(emit=on_event, full=full, how=how, container=container)
     quiet = 0.0
     t0 = time.time()
-    playing = now_playing() if follow_player else None
     if follow_player:
         meta = {**(meta or {}), **{k: v for k, v in (playing or {}).items() if v}}
     last_check = 0.0

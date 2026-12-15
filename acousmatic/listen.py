@@ -66,7 +66,7 @@ def _strict(x):
     return x
 
 
-def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=False):
+def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=False, heard=None):
     t_start = time.time()
     a = path if isinstance(path, audio.Audio) else audio.load(path)
     if a.duration < MIN_SECONDS:
@@ -173,10 +173,14 @@ def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=Fal
     images.overview(mix, secs, bars, out / "images/overview.png", f"{title}: spectrogram and sections")
     images.stereo_field(field, secs, bars, out / "images/stereo-field.png", f"{title}: stereo field")
 
+    from . import quality
+    spec = quality.Spectrum()
+    spec.feed(a.stereo)
+    container = quality.probe(a.path) if a.path.is_file() else None
     rec = {
         "schema": SCHEMA, "acousmatic": __version__,
         "source": {"file": a.path.name, "path": str(a.path), "sha256": a.sha256, "duration": round(a.duration, 2),
-                   "tags": a.tags},
+                   "tags": a.tags, "quality": quality.assess(spec.read(), container, how=heard)},
         "methods": METHODS,
         "stems": st.bleed,
         "loudness": sound.loudness(a.stereo),
@@ -212,7 +216,7 @@ def listen(path, out_dir, keep_stems=False, engrave=True, log=print, offline=Fal
     return rec
 
 
-def listen_audio(stereo, out_dir, meta=None, log=print, engrave=False):
+def listen_audio(stereo, out_dir, meta=None, log=print, engrave=False, heard=None):
     """A full listen to a song held in memory (live ears' full record): no file in, none
     written; the audio goes when this returns."""
     import hashlib
@@ -221,4 +225,4 @@ def listen_audio(stereo, out_dir, meta=None, log=print, engrave=False):
     name = meta.get("title") or "live"
     a = audio.Audio(path=Path(f"live/{name}"), stereo=np.asarray(stereo, dtype=np.float32), sr=audio.SR_HI,
                     sha256=h, tags=meta)
-    return listen(a, out_dir, engrave=engrave, log=log)
+    return listen(a, out_dir, engrave=engrave, log=log, heard=heard)
