@@ -34,7 +34,7 @@ Roller Fever · Loyalty Freak Music
   measured by signal processing in 94s; no model listened. Same file in, same record out.
 ```
 
-The file is a 128 kbps MP3, which is the wall it found at 18.5 kHz. Where it's unsure it says so: on a dense mix most chords are marked as guesses, and the transcriptions are sketches. How good it is, measured against real multitracks, is [below](#how-good-is-it). The `record.md` goes bar by bar through the whole song; `acousmatic zoom` listens again to a few bars, finer. It also reads 808 kicks back to the knob settings that made them (`acousmatic 808 kick.wav`), and listens live to whatever your computer is playing, or through a microphone.
+The file is a 128 kbps MP3, which is the wall it found at 18.5 kHz. Where it's unsure it says so: on a dense mix most chords are marked as guesses, and the transcriptions are sketches. How good it is, measured against real multitracks, is [below](#how-good-is-it). The `record.md` goes bar by bar through the whole song; `acousmatic zoom` listens again to a few bars, finer. It also reads 808 kicks back to the knob settings that made them (`acousmatic 808 kick.wav`), listens live to whatever your computer is playing, or through a microphone, and writes a style sheet for an album from its songs' records (`acousmatic style`).
 
 ## Why it exists
 
@@ -98,6 +98,16 @@ acousmatic 808 kicks/*.wav
 ```
 
 Hand it 808 kicks and it says what made each one: Decay, Tone and Accent as they'd sit on the panel, how far it was re-tuned, how hard it was saturated, whether it was cut short, and how close the match is. It works by making the sound: a model of the 808's bass drum, with each knob position measured off a real unit, re-pitched and saturated the way producers do it, searched until it sounds like your kick. `acousmatic 808 --render kick.wav --decay 7.5 --tone 2.5 --semitones -3` makes one to try it on. Numbers in [bench/drum808.md](bench/drum808.md).
+
+## What an album does
+
+```
+acousmatic style records/papercut records/in-the-end ... -o styles/hybrid-theory/style.json
+```
+
+Reads the records of an album's songs and writes down what the album does, so you can write in its style without copying it. The rhythm cells: each bar's 16-step kick, snare and hat pattern, and which ones come back. The harmonic moves as Roman numerals, so they hold in any key (two, three and four chords in a row; a VImaj7 counts as a VI). The riff shapes: bass and lead notes as intervals from the chord's root, on the grid, with their register, how many to a bar, and how much is short against held. And the ranges: tempos, keys, section lengths, each song's form.
+
+It's arithmetic on records you already have; nothing is listened to again. The drums are the part to trust. Bass and lead come from pitch tracking on separated stems, so they're sketches, and notes it wasn't sure of are left out. "Short" means shorter than a 16th, which is length, not technique: it can't tell a palm mute from a staccato pick. Only 4/4 bars give cells and shapes so far. It writes `style.json` and a `style.md` to read; anything you put in the sheet's `notes` stays when you make it again.
 
 ## Live
 

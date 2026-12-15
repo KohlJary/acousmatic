@@ -6,6 +6,21 @@ import sys
 from pathlib import Path
 
 
+def _style(a):
+    from .style import load, write
+    try:
+        recs = load(a.records)
+        albums = {((r.get("source") or {}).get("tags") or {}).get("album") for r in recs}
+        if len(albums) > 1 and not a.mixed:
+            names = ", ".join(sorted(str(x) for x in albums))
+            sys.exit(f"acousmatic: these records are from more than one album ({names}). "
+                     "A style sheet is per album; add --mixed to read them together anyway.")
+        write(recs, Path(a.out))
+    except (ValueError, FileNotFoundError) as e:
+        sys.exit(f"acousmatic: {e}")
+    print(Path(a.out).with_suffix(".md").read_text())
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="acousmatic", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -41,7 +56,13 @@ def main(argv=None):
     zm.add_argument("--file", help="the audio, if it has moved since the record was made")
     zm.add_argument("-o", "--out", help="where to write it (default: RECORD/zoom/bars-A-B)")
     zm.add_argument("--no-score", action="store_true")
+    st = sub.add_parser("style", help="a style sheet for an album, from its songs' listening records")
+    st.add_argument("records", nargs="+", help="records' directories (or their record.json)")
+    st.add_argument("-o", "--out", required=True, help="the sheet to write (style.json; style.md goes beside it)")
+    st.add_argument("--mixed", action="store_true", help="allow records from more than one album")
     a = ap.parse_args(argv)
+    if a.cmd == "style":
+        return _style(a)
     import shutil
     if not shutil.which("ffmpeg") and not (a.cmd == "808" and a.render):
         sys.exit("acousmatic: it needs ffmpeg to read audio, and it isn't on your PATH. "
