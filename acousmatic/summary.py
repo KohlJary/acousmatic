@@ -23,7 +23,8 @@ def terminal(rec: dict, out: Path) -> str:
     if secs and "role" in secs[0]:
         # a section with no clear role goes by its letter (same letter, same music)
         L.append("  form: " + " · ".join(f"{s['role'] if s['role'] != '?' else s['label']} {s['bars']}" for s in secs)
-                 + "  (bars; letters are sections with no clear role, the same letter is the same music)")
+                 + ("  (bars; letters are sections with no clear role, the same letter is the same music)"
+                    if any(s["role"] == "?" for s in secs) else "  (bars)"))
     loops = []
     for s in secs:
         for lp in s.get("theory", {}).get("loops", [])[:1]:
