@@ -21,7 +21,7 @@ import synth_kits as K  # noqa: E402
 from acousmatic.audio import SR, SR_HI  # noqa: E402
 from acousmatic.listen import listen  # noqa: E402
 
-TRUTH = {"programmed": {"kick": "808", "snare": "clap", "hats": "closed hats (", "drums_feel": "programmed", "lead": "sung"},
+TRUTH = {"programmed": {"kick": "808", "snare": "clap", "hats": "closed hats (", "drums_feel": "programmed", "lead": "held notes"},
          "played": {"kick": "drumkit", "snare": "snare", "hats": "open", "drums_feel": "played", "lead": "spoken"}}
 hits = {p: [0, 0] for p in TRUTH["played"]}
 with tempfile.TemporaryDirectory() as td:

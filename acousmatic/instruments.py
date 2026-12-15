@@ -1,7 +1,8 @@
 """What each instrument is: measured per hit and per part, no model.
 
 - Kick: an 808-style boom or a drumkit kick. An 808 rings: a pitched low tone that is
-  still near full level 150 ms after the hit, often with its pitch falling at the start. A
+  still near full level 150 ms after the hit (and well above whatever was sounding just
+  before it: a held bass under a short kick isn't an 808), often with its pitch falling. A
   kit kick thumps: the low end falls 15 dB or more within 150 ms, with a beater's click
   (2-5 kHz) in the first milliseconds. The low end is read from the whole mix, because a
   long 808 is sustained enough that harmonic/percussive separation hands it to the bass.
@@ -12,7 +13,7 @@
 - Programmed or played: how far hits sit from a strict grid (fitted to the hits
   themselves, a few bars at a time), how alike their levels are, and how alike their
   spectra are (identical hits are one sample, played again).
-- The lead: sung (pitch held on notes), spoken or rapped (pitch moving, notes too short
+- The lead: held notes (sung, or an instrument: pitch alone can't tell them apart), spoken or rapped (pitch moving, notes too short
   to hold), screamed (loud, noisy, little steady pitch).
 - The bass: plucked (each note dies away) or sustained (holds its level, as a synth does).
 - The other parts: clean (clear partials with quiet between them) or rough and dense
@@ -112,8 +113,9 @@ def kick(drums, mix, times) -> Optional[Dict]:
     if len(times) < 4:
         return None
     low = _band(mix, None, 160)
+    low_d = _band(drums, None, 160)
     top = _band(drums, 2000, 5000)
-    drops, f0s, glides, clicks, longs = [], [], [], [], []
+    drops, lifts, drops_d, f0s, glides, clicks, longs = [], [], [], [], [], [], []
     for i, t in enumerate(times):
         nxt = times[i + 1] if i + 1 < len(times) else t + 1.0
         a = int(t * SR)
@@ -125,6 +127,14 @@ def kick(drums, mix, times) -> Optional[Dict]:
         pk = int(np.argmax(e[: int(0.03 * SR / FINE_HOP) + 1]))
         at150 = int(0.15 * SR / FINE_HOP)
         drops.append(float(e[pk] - e[min(at150, len(e) - 1)]))
+        # how far the low end at 150 ms stands above what sounded just before the hit: a
+        # bass that was already holding fills the low end after a short kick too
+        pre = low[max(0, a - int(0.04 * SR)): max(0, a - int(0.005 * SR))]
+        pre_db = 20 * np.log10(np.sqrt(np.mean(pre ** 2)) + 1e-9) if len(pre) else -120.0
+        lifts.append(float(e[min(at150, len(e) - 1)] - pre_db))
+        ed = _env_db(low_d[a: a + int(span * SR)])
+        pd = int(np.argmax(ed[: int(0.03 * SR / FINE_HOP) + 1]))
+        drops_d.append(float(ed[pd] - ed[min(at150, len(ed) - 1)]))
         f_body = _f0(seg[int(0.05 * SR): int(0.15 * SR)])
         f_early = _f0(seg[int(0.004 * SR): int(0.04 * SR)], fmin=35, fmax=250)
         if f_body:
@@ -140,11 +150,20 @@ def kick(drums, mix, times) -> Optional[Dict]:
         return None
     drop = float(np.median(drops))
     pitched = len(f0s) >= 0.5 * len(drops)
+    lift = float(np.median(lifts))
+    drop_d = float(np.median(drops_d))
     ev = {"hits_measured": len(drops), "low_end_drop_150ms_db": round(drop, 1),
+          "low_end_150ms_over_before_hit_db": round(lift, 1), "drum_stem_drop_150ms_db": round(drop_d, 1),
           "pitch_hz": round(float(np.median(f0s)), 1) if pitched else None,
           "pitch_drop_semitones": round(float(np.median(glides)), 1) if pitched and len(glides) >= 3 else None,
           "click_db": round(float(np.median(clicks)), 1)}
-    if drop <= 8 and pitched:
+    if drop <= 8 and lift < 6:
+        # the long low end is the bass carrying on; the kick itself is read off the drum stem
+        kind = ("a short kick over a bass that holds" if drop_d >= 12 else
+                "a kick under a bass that holds: too entwined with it to say how long the kick itself rings")
+        if drop_d >= 12 and ev["click_db"] > -25:
+            kind += ", with a click on the attack"
+    elif drop <= 8 and pitched:
         kind = "808-style: a long pitched boom"
         if ev["pitch_hz"]:
             kind += f" around {librosa.hz_to_note(ev['pitch_hz'], unicode=False)}"
@@ -369,7 +388,7 @@ def voice(lead, track: Optional[Dict]) -> Optional[Dict]:
     if voiced_share < 0.35 and noisiness >= 0.08:
         kind = "screamed or heavily distorted: loud, noisy, little steady pitch"
     elif held_share >= 0.35:
-        kind = "sung: pitch held on notes"
+        kind = "held notes: sung, or a lead instrument holding its pitch"
     elif held_share <= 0.15 and voiced_share >= 0.3:
         kind = "spoken or rapped: the pitch moves and rarely settles on a note"
     else:

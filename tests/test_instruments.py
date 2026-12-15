@@ -31,6 +31,14 @@ def test_808_against_a_kit_kick(programmed, played):
     assert I.kick(played, played, parts(played)[0])["kind"].startswith("drumkit")
 
 
+def test_a_held_bass_under_a_kit_kick_is_not_an_808(played):
+    t = np.arange(len(played)) / SR
+    bass = 0.5 * np.sin(2 * np.pi * 55 * t)          # a synth bass holding A1 throughout
+    mix = played + bass
+    k = I.kick(played, mix, parts(played)[0])
+    assert not k["kind"].startswith("808") and "bass that holds" in k["kind"]
+
+
 def test_clap_against_snare(programmed, played):
     assert I.snare(programmed, parts(programmed)[1])["kind"].startswith("clap")
     assert I.snare(played, parts(played)[1])["kind"].startswith("snare")
@@ -48,7 +56,7 @@ def test_programmed_against_played(programmed, played):
     assert I.feel(played, {"kick": tk, "snare": ts, "hats": th}, 100)["kind"].startswith("played")
 
 
-@pytest.mark.parametrize("make,word", [(K.sung, "sung"), (K.spoken, "spoken"), (K.screamed, "screamed")])
+@pytest.mark.parametrize("make,word", [(K.sung, "held notes"), (K.spoken, "spoken"), (K.screamed, "screamed")])
 def test_voices(make, word):
     y = make()
     tr = {}
@@ -89,5 +97,5 @@ def test_a_full_listen_says_what_each_part_is(tmp_path):
     r = listen(tmp_path / "s.wav", tmp_path / "out", engrave=False, offline=True, log=lambda m: None)
     inst = r["instruments"]
     assert inst["kick"]["kind"].startswith("808") and inst["snare"]["kind"].startswith("clap")
-    assert inst["lead"]["kind"].startswith("sung")
+    assert inst["lead"]["kind"].startswith("held notes")
     assert "What each part is" in (tmp_path / "out" / "record.md").read_text()

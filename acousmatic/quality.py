@@ -68,11 +68,14 @@ class Spectrum:
         ref = float(np.median(sm[(f >= 1000) & (f < 4000)]))
         # a brick wall: above 10 kHz, a fall of 30 dB or more within 600 Hz that doesn't come back
         step = int(round(600 / (SR_HI / N_FFT)))
+        # the last kilohertz below Nyquist is left out: resamplers and encoders leave spurs there
+        top = int(np.searchsorted(f, min(21000.0, SR_HI / 2 - 1000)))
         cut = None
         for i in np.where(f >= 10000)[0]:
-            if i + step >= len(sm):
+            if i + step >= top:
                 break
-            if sm[i] > ref - 70 and sm[i] - sm[i + step] >= 30 and sm[i + step:].max() < sm[i] - 25:
+            if (sm[i] > ref - 70 and sm[i] - sm[i + step] >= 30
+                    and np.percentile(sm[i + step:top], 90) < sm[i] - 25):
                 cut = i
                 break
         if cut is not None:
@@ -84,10 +87,12 @@ class Spectrum:
             return {"bandwidth_hz": int(round(bw, -2)), "brickwall": True,
                     "note": f"content stops at a wall at {bw / 1000:.1f} kHz: it was lossy-encoded"
                             + (" at a low bitrate" if bw < 15000 else "")}
-        above = np.where(sm > ref - 70)[0]
+        above = np.where(sm[:top] > ref - 70)[0]
         bw = float(f[above[-1]]) if len(above) else 0.0
         return {"bandwidth_hz": int(round(bw, -2)), "brickwall": False,
-                "note": f"content to {bw / 1000:.1f} kHz with a natural roll-off: no sign of lossy encoding"}
+                "note": (f"content to {bw / 1000:.1f} kHz" if len(above) and above[-1] < top - 1 else
+                         f"content all the way up (past {bw / 1000:.0f} kHz)")
+                        + " with no brick wall: no sign of lossy encoding"}
 
 
 def assess(spec: Dict, container: Optional[Dict] = None, how: Optional[str] = None) -> Dict:
