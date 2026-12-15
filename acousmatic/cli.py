@@ -21,6 +21,37 @@ def _style(a):
     print(Path(a.out).with_suffix(".md").read_text())
 
 
+def _close(a):
+    import json
+    from . import close
+    from .style import load
+    paths = []
+    for r in a.records:
+        p = Path(r)
+        if p.is_dir() and not (p / "record.json").is_file():
+            paths += sorted(x.parent for x in p.rglob("record.json"))
+        else:
+            paths.append(p)
+    if not Path(a.clip).is_file():
+        sys.exit(f"acousmatic: no such clip: {a.clip}")
+    try:
+        recs = load(paths)
+        sheet = json.loads(Path(a.style).read_text()) if a.style else None
+        clip = close.read_clip(a.clip, voice=a.voice)
+    except (ValueError, FileNotFoundError, OSError, EOFError) as e:
+        sys.exit(f"acousmatic: {e}")
+    seen, uniq = set(), []
+    for r in recs:   # the same song heard twice counts once
+        h = (r.get("source") or {}).get("sha256") or r["_path"]
+        if h not in seen:
+            seen.add(h); uniq.append(r)
+    recs = uniq
+    if not recs:
+        sys.exit("acousmatic: no records to compare against")
+    res = close.check(clip, recs, close.title_of, sheet, a.chords)
+    print(json.dumps(res, indent=1) if a.json else close.render(res), end="")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="acousmatic", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -60,9 +91,18 @@ def main(argv=None):
     st.add_argument("records", nargs="+", help="records' directories (or their record.json)")
     st.add_argument("-o", "--out", required=True, help="the sheet to write (style.json; style.md goes beside it)")
     st.add_argument("--mixed", action="store_true", help="allow records from more than one album")
+    cl = sub.add_parser("close", help="is a riff too close to a record? (a MIDI clip against every record given)")
+    cl.add_argument("clip", help="the riff, as a MIDI file")
+    cl.add_argument("records", nargs="+", help="records' directories, or folders of them")
+    cl.add_argument("--style", help="a style sheet (style.json): which of its cells and moves the clip uses")
+    cl.add_argument("--chords", help="the clip's progression as Roman numerals, like \"i VI VII i\"")
+    cl.add_argument("--voice", choices=["low", "high"], default="low", help="which note of a chord is the line")
+    cl.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "style":
         return _style(a)
+    if a.cmd == "close":
+        return _close(a)
     import shutil
     if not shutil.which("ffmpeg") and not (a.cmd == "808" and a.render):
         sys.exit("acousmatic: it needs ffmpeg to read audio, and it isn't on your PATH. "

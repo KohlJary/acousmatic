@@ -109,6 +109,16 @@ Reads the records of an album's songs and writes down what the album does, so yo
 
 It's arithmetic on records you already have; nothing is listened to again. The drums are the part to trust. Bass and lead come from pitch tracking on separated stems, so they're sketches, and notes it wasn't sure of are left out. "Short" means shorter than a 16th, which is length, not technique: it can't tell a palm mute from a staccato pick. Only 4/4 bars give cells and shapes so far. Records made since this version also carry the rhythm part, where guitars, keys and synths strike (heard on what's left after lead, bass and drums, so it's a sketch: [numbers](bench/RESULTS.md#the-rhythm-parts-attack-pattern)), and the sheet gives its cells too. It writes `style.json` and a `style.md` to read; anything you put in the sheet's `notes` stays when you make it again.
 
+## Too close?
+
+```
+acousmatic close riff.mid records/ --style styles/hybrid-theory/style.json --chords "i VI VII i"
+```
+
+Writing in a style shouldn't mean copying a song. Hand it a riff as a MIDI clip and the records you've made, and it slides the riff along every record's bass and lead lines, as steps from each note to the next (how many semitones, how many 16ths later), so a copy that's been transposed or moved still shows. When most of the riff's steps match a passage (80%: 10 of 12), it says so, with the song, the part and the bars. Riffs shorter than six steps aren't judged, because something that short matches everywhere. With a style sheet it also says which of the album's cells the clip's drum bars are, and with `--chords`, which of its moves the progression uses.
+
+The records' lines are pitch tracking on separated stems, so a real copy can slip past where a record's line is rough. A flag is evidence, not a ruling.
+
 ## Live
 
 A file on disk isn't how people hear most music. You hear it as it plays, once, in order, and it's gone. So the ears do that too.

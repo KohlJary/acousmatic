@@ -5,7 +5,7 @@ description = "Deterministic listening: turn a recorded song into a time-ordered
 requires-python = ">=3.11"
 license = "MIT"
 optional-dependencies = {test = ["pytest"]}
-dependencies = ["numpy", "scipy", "librosa>=1.0", "soundfile", "pyloudnorm", "music21", "matplotlib", "scikit-learn", "pyyaml"]
+dependencies = ["numpy", "scipy", "librosa>=1.0", "soundfile", "pyloudnorm", "music21", "matplotlib", "scikit-learn", "pyyaml", "mido"]
 
 [project.scripts]
 acousmatic = "acousmatic.cli:main"
