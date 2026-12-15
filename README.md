@@ -9,31 +9,32 @@ pip install git+https://github.com/KohlJary/acousmatic
 acousmatic listen song.mp3
 ```
 
-You need Python 3.11+ and ffmpeg. A couple of minutes later, on Sousa's *The Stars and Stripes Forever* as the U.S. Marine Band recorded it (a federal recording, so public domain), the end of the run looks like this:
+You need Python 3.11+ and ffmpeg. A minute and a half later, on *Roller Fever* by Loyalty Freak Music (CC0, [on archive.org](https://archive.org/details/LoyaltyFreakMusic-ROLLERDISCODANCEDANCE)), the run ends like this, straight off a fresh install:
 
 ```
-The Stars and Stripes Forever · "The President's Own" United States Marine Band
-  3:34 · 122 BPM · 4/4 · 108 bars · C minor (or Eb major: a near tie)
-  form: intro 6 · B 4 · interlude (intro returns) 4 · B 4 · C 8 · interlude (intro returns) 8 · D 18 · verse 4 · chorus 6 · G 18 · verse 4 · chorus 4 · H 4 · outro 16  (bars; letters are sections with no clear role, the same letter is the same music)
-  harmony read clearly for 3% of it (a dense or moving texture: the chords are guesses, marked ?)
-  cadences: bar 52 plagal (IV–I); bar 55 VII–i (aeolian); bar 81 plagal (IV–I); bar 91 plagal (IV–I)
+Roller Fever · Loyalty Freak Music
+  2:25 · 130 BPM · 4/4 · 79 bars · G major
+  form: verse 4 · chorus 16 · pre-chorus 4 · chorus 24 · verse 4 · pre-chorus 4 · chorus 18 · outro 2 · outro 3  (bars)
+  chords that loop: I – Vsus4 – IIsus2 – VIIsus2 – iii – VIIsus2 – Vmaj7 ×2 (bars 57–74)
+  harmony read clearly for 16% of it (a dense or moving texture: the chords are guesses, marked ?)
+  cadences: bar 5 bVII–I (rock / mixolydian); bar 32 authentic (V–I); bar 37 authentic (V–I); bar 40 authentic (V–I) (+2 more)
   what each part is:
-    kick      between: a kick with a longer low tail than a kit's (a tuned or layered kick, or a short 808)
-    snare     snare, with rolls or flams: several strokes close together over the drum's tone
+    kick      a short kick over a bass that holds
+    snare     snare and clap together, or a clap on some hits
     hats      open hats or ride: they ring
-    drums     played: hits push and pull around the beat, and no two are quite alike
-    bass      between plucked and sustained
-    lead      between sung and spoken (or a lead instrument bending its notes)
-    the rest  rough and dense: distorted, or many instruments at once (noise between the partials)
-  source: content stops at a wall at 20.3 kHz: it was lossy-encoded
-  loudness -18.2 LUFS, crest 21.0 dB
+    drums     programmed or quantised: on a strict grid, with some variation between hits
+    bass      sustained: notes hold their level (a synth bass, or a bowed or organ bass)
+    lead      held notes: sung, or a lead instrument holding its pitch
+    the rest  clean
+  source: content stops at a wall at 18.5 kHz: it was lossy-encoded
+  loudness -13.0 LUFS, crest 14.9 dB
 
-  the whole record: records/sousa/record.md  (bar by bar: chords, lead, bass, drums, words)
+  the whole record: records/Roller Fever/record.md  (bar by bar: chords, lead, bass, drums, words)
   also: record.json, images/overview.png, score-page1.png, transcription.mid
-  measured by signal processing in 138s; no model listened. Same file in, same record out.
+  measured by signal processing in 94s; no model listened. Same file in, same record out.
 ```
 
-Where it's wrong it tends to say so: the march is in E♭ major, the near tie it named, and a brass band's chords are mostly guesses, marked as guesses. How good it is, measured against real multitracks, is [below](#how-good-is-it). The `record.md` goes bar by bar through the whole song. It also reads 808 kicks back to the knob settings that made them (`acousmatic 808 kick.wav`), and listens live to whatever your computer is playing.
+The file is a 128 kbps MP3, which is the wall it found at 18.5 kHz. Where it's unsure it says so: on a dense mix most chords are marked as guesses, and the transcriptions are sketches. How good it is, measured against real multitracks, is [below](#how-good-is-it). The `record.md` goes bar by bar through the whole song; `acousmatic zoom` listens again to a few bars, finer. It also reads 808 kicks back to the knob settings that made them (`acousmatic 808 kick.wav`), and listens live to whatever your computer is playing, or through a microphone.
 
 ## Why it exists
 
