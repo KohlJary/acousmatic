@@ -101,7 +101,7 @@ def assess(spec: Dict, container: Optional[Dict] = None, how: Optional[str] = No
         lowered.append("air band (6-20 kHz) and brightness read low: nothing above the cutoff")
     if bw and bw < 12000:
         lowered.append("hats and cymbals are dulled: their reads are less sure")
-    if how == "microphone":
+    if how and "microphone" in how:
         lowered += ["stereo field and width: one place in a room, not the mix",
                     "low end and loudness: the room and the microphone colour them"]
     out["lowered_confidence"] = lowered

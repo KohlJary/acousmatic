@@ -17,6 +17,9 @@ def main(argv=None):
     li.add_argument("--offline", action="store_true", help="don't look up published lyrics")
     lv = sub.add_parser("live", help="listen as it plays: the computer's output, or a file at real speed")
     lv.add_argument("--file", help="play this file at real speed (else: what the computer is playing)")
+    lv.add_argument("--mic", action="store_true",
+                    help="a microphone instead: hear the room (a concert); runs until --max or Ctrl-C")
+    lv.add_argument("--device", help="the PulseAudio/PipeWire source to record from (see: pactl list short sources)")
     lv.add_argument("-o", "--out", required=True)
     lv.add_argument("--full", action="store_true", help="also a full record at the end (audio held in memory only)")
     lv.add_argument("--max", type=float, help="stop after this many seconds")
@@ -40,9 +43,10 @@ def main(argv=None):
         from .live import listen_live
         meta = {k: v for k, v in (("title", a.title), ("artist", a.artist)) if v}
         emit = (lambda e: print(json.dumps(e), flush=True)) if a.events else None
-        listen_live("file" if a.file else "monitor", Path(a.out), path=a.file, meta=meta, full=a.full,
+        source = "file" if a.file else "mic" if a.mic else "monitor"
+        listen_live(source, Path(a.out), path=a.file, meta=meta, full=a.full,
                     max_s=a.max, realtime=not a.fast, on_event=emit, log=lambda m: print(m, file=sys.stderr),
-                    follow_player=a.follow_player)
+                    follow_player=a.follow_player, device=a.device)
         return
     if a.cmd == "listen":
         from .listen import listen

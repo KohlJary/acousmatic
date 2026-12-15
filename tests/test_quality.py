@@ -51,3 +51,19 @@ def test_live_record_says_how_it_was_heard(pink, tmp_path):
     rec = listen_live("file", tmp_path / "live", path=str(pink[1]), realtime=False, log=lambda m: None)
     assert "real speed" in rec["heard"] and rec["source_quality"]["brickwall"] is False
     assert "Source:" in (tmp_path / "live" / "live.md").read_text()
+
+
+def test_a_microphone_is_recorded_from_a_source_and_marked(tmp_path):
+    from acousmatic import live
+    assert live.command("mic", device="alsa_input.usb")[:3] == ["parec", "-d", "alsa_input.usb"]
+    assert live.command("monitor", device="x.monitor")[2] == "x.monitor"
+
+    def room():   # a few seconds of a tone, then the listener presses Ctrl-C
+        t = np.arange(int(0.25 * 44100)) / 44100
+        for _ in range(40):
+            y = 0.2 * np.sin(2 * np.pi * 220 * t)
+            yield np.vstack([y, y]).astype(np.float32)
+        raise KeyboardInterrupt
+    rec = live.listen_live("mic", tmp_path / "gig", blocks=room(), log=lambda m: None)
+    assert "microphone" in rec["heard"] and rec["duration_s"] >= 9
+    assert any("room" in x for x in rec["source_quality"]["lowered_confidence"])

@@ -275,16 +275,27 @@ def _mmss(t):
 # sources: the system's output, or a file at real speed
 # ---------------------------------------------------------------------------
 
-def stream(source: str, path: Optional[str] = None, realtime: bool = True, block_s: float = 0.25):
-    """Yield (2, n) float blocks at SR_HI. source: 'file' (played at real speed with
-    ffmpeg -re) or 'monitor' (what the computer is playing, via PipeWire/PulseAudio)."""
+def command(source: str, path: Optional[str] = None, realtime: bool = True, device: Optional[str] = None) -> List[str]:
+    """The process that hands over raw audio. 'file': ffmpeg (at real speed with -re);
+    'monitor': what the computer is playing (the default sink's monitor, or --device);
+    'mic': a microphone (the default source, or --device), for hearing a room."""
     import subprocess
     if source == "file":
-        cmd = ["ffmpeg", "-loglevel", "error"] + (["-re"] if realtime else []) + ["-i", str(path), "-f", "s16le",
+        return ["ffmpeg", "-loglevel", "error"] + (["-re"] if realtime else []) + ["-i", str(path), "-f", "s16le",
                                                                                    "-ac", "2", "-ar", str(SR_HI), "-"]
-    else:
-        sink = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True).stdout.strip()
-        cmd = ["parec", "-d", f"{sink}.monitor", "--format=s16le", "--channels=2", f"--rate={SR_HI}", "--raw"]
+    if device is None:
+        if source == "mic":
+            device = subprocess.run(["pactl", "get-default-source"], capture_output=True, text=True).stdout.strip()
+        else:
+            device = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True).stdout.strip() + ".monitor"
+    return ["parec", "-d", device, "--format=s16le", "--channels=2", f"--rate={SR_HI}", "--raw"]
+
+
+def stream(source: str, path: Optional[str] = None, realtime: bool = True, block_s: float = 0.25,
+           device: Optional[str] = None):
+    """Yield (2, n) float blocks at SR_HI from command()."""
+    import subprocess
+    cmd = command(source, path, realtime, device)
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
     n = int(block_s * SR_HI) * 4
     try:
@@ -315,21 +326,36 @@ def now_playing(player: Optional[str] = None) -> Optional[Dict]:
 
 def listen_live(source: str, out_dir: Path, path: Optional[str] = None, meta: Optional[Dict] = None,
                 full: bool = False, max_s: Optional[float] = None, quiet_end_s: float = 8.0,
-                realtime: bool = True, on_event=None, log=print, follow_player: bool = False) -> Dict:
+                realtime: bool = True, on_event=None, log=print, follow_player: bool = False,
+                device: Optional[str] = None, blocks=None) -> Dict:
+    """Listen until the song ends (silence, the player moving on), --max, or Ctrl-C; then
+    write the record. `blocks` stands in for the audio source (tests)."""
     playing = now_playing() if follow_player else None
     if source == "file":
         how, container = "a file, played at real speed", quality.probe(path)
+    elif source == "mic":
+        how, container = "through a microphone, in the room", None
     elif playing:
         how, container = f"streamed: what {playing['player']} played, through the system's output", None
     else:
         how, container = "what the computer played, through the system's output", None
     ears = LiveEars(emit=on_event, full=full, how=how, container=container)
-    quiet = 0.0
     t0 = time.time()
     if follow_player:
         meta = {**(meta or {}), **{k: v for k, v in (playing or {}).items() if v}}
+    try:
+        _run(ears, blocks if blocks is not None else stream(source, path, realtime=realtime, device=device),
+             source, max_s, quiet_end_s, follow_player, playing)
+    except KeyboardInterrupt:   # stopped by hand: what was heard so far still makes a record
+        log("stopped")
+    log(f"listened {ears.t:.0f}s in {time.time() - t0:.0f}s")
+    return ears.finish(out_dir, meta=meta, log=log)
+
+
+def _run(ears, blocks, source, max_s, quiet_end_s, follow_player, playing):
+    quiet = 0.0
     last_check = 0.0
-    for block in stream(source, path, realtime=realtime):
+    for block in blocks:
         if follow_player and ears.t - last_check >= 2.0:
             last_check = ears.t
             now = now_playing()
@@ -342,5 +368,3 @@ def listen_live(source: str, out_dir: Path, path: Optional[str] = None, meta: Op
             break   # the song has ended (a stretch of silence)
         if max_s and ears.t >= max_s:
             break
-    log(f"listened {ears.t:.0f}s in {time.time() - t0:.0f}s")
-    return ears.finish(out_dir, meta=meta, log=log)
