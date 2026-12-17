@@ -138,6 +138,14 @@ def main(argv=None):
     ck.add_argument("record", help="a record's directory (where record.json is)")
     ck.add_argument("--bars", required=True, help="which bars, like 12-16")
     ck.add_argument("-o", "--out", help="where to write them (default: RECORD/clips/bars-A-B)")
+    sg = sub.add_parser("sung", help="a vocal take against the melody she wrote: note by note, and the bars to punch in")
+    sg.add_argument("vocal", help="the vocal take, dry (a vocal stem); a full mix needs --isolate")
+    sg.add_argument("midi", help="the melody as written, a MIDI file (one line; the top note where notes start together)")
+    sg.add_argument("--offset", type=float, help="seconds the take sits against the MIDI (found when left out)")
+    sg.add_argument("--timing-ms", type=float, default=80, help="how far an onset may sit from the MIDI and be on time")
+    sg.add_argument("--beats-per-bar", type=int, help="bars of this many beats (default: the MIDI's time signature)")
+    sg.add_argument("--isolate", action="store_true", help="the take is a mix: take the lead stem out first (rougher)")
+    sg.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "style":
         return _style(a)
@@ -151,6 +159,16 @@ def main(argv=None):
     if not shutil.which("ffmpeg") and not (a.cmd == "808" and a.render):
         sys.exit("acousmatic: it needs ffmpeg to read audio, and it isn't on your PATH. "
                  "Install it (apt install ffmpeg / brew install ffmpeg / pacman -S ffmpeg), then try again.")
+    if a.cmd == "sung":
+        import json
+        from . import sung
+        try:
+            notes = sung.read_midi(a.midi, a.beats_per_bar)
+            res = sung.compare(notes, sung.load_vocal(a.vocal, a.isolate), offset=a.offset, timing_ms=a.timing_ms)
+        except (ValueError, OSError, RuntimeError) as e:
+            sys.exit(f"acousmatic: {e}")
+        print(json.dumps(res, indent=1) if a.json else sung.render(res))
+        return
     if a.cmd == "808":
         return _kicks(a)
     if a.cmd == "zoom":

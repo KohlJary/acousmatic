@@ -141,6 +141,18 @@ Writing in a style shouldn't mean copying a song. Hand it a riff as a MIDI clip 
 
 The records' lines are pitch tracking on separated stems, so a real copy can slip past where a record's line is rough. A flag is evidence, not a ruling.
 
+## Written against sung
+
+```
+acousmatic sung vocal-take.wav melody.mid
+```
+
+For when you wrote the melody and somebody (or something) sang it. A pitch line on the vocal (pYIN, in the voice's range) laid against the MIDI, note by note: the right note, the right note an octave off, a different note (how many semitones sharp or flat), or not sung; and whether it came in early or late (80 ms by default, `--timing-ms`). Then the bars to punch in, with their times. A syllable starts at its consonant, so a "st" before the vowel counts as on time.
+
+A take that sits behind or ahead of the MIDI all the way through is that take's feel, not a late note every time: one offset is found for the whole take and said, and timing is read against it. Octave errors don't steer that offset. Hand it a dry vocal (a stem); a full mix needs `--isolate`, which pulls the lead out first and is rougher. Words aren't heard yet, so a note sung on the wrong word still counts. `--json` for the numbers.
+
+Checked on a sung guide (a stock Piper voice singing a 14-note melody to pitch): clean, it reads 14 of 14. Pushed up two semitones through one bar and an octave on one note, it names those four notes and those bars and nothing else. With one note moved 200 ms late, it says 229 ms late. That's one voice and one melody, not a benchmark.
+
 ## Live
 
 A file on disk isn't how people hear most music. You hear it as it plays, once, in order, and it's gone. So the ears do that too.
