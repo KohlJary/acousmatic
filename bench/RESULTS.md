@@ -61,3 +61,15 @@ The one miss: open hats on 8ths at 144 BPM are cut off by the next hit before th
 About a third of what it hears on the other stem isn't the guitars: synths and keys strike there too, and the drums leak in. Raising the onset threshold doesn't fix that (at 0.45, precision only reaches 0.72-0.74 and recall falls to 0.25), so records use 0.12, the best F. On a dense, distorted mix (*Papercut*) it marks nearly every 16th in the verses; read it as where the rhythm part is busy, not as a transcription.
 
 Muted against ringing isn't benchmarked, and records don't make the call. These two songs hardly palm-mute (about 1% of the isolated guitars' strikes fall faster than 12 dB per 120 ms), and of those, the call on the mix matched none: 0 of 24 strikes the mix and the guitars shared. Records keep each strike's measured fall instead. On synthetic distorted chords (`tests/test_attack.py`) the call is right on every strike it finds; what it misses there is a chug struck while the chord before it still rings at the same level, which barely changes the band's energy. A benchmark needs palm-muted material with the guitars on their own track.
+
+### Which strike a chord changes on: not heard, kept out of records
+
+`bench/attack.py`, 2026-12-20, same two songs. The changes are the mix's own per-beat chord changes (bass + other, as records use). For each, `attack.changes_on` looks at the strikes from a beat before to a 16th after and takes the first whose sound, up to the next strike, matches the new chord's template better than the old one's. "Truth" is that on the isolated guitars and their strikes; the estimate is the mix's other stem and its strikes.
+
+| Song | Changes | Carried by a guitar strike | Mix picks the same strike | Within a 16th | Guitars "pushed" | Mix "pushed" |
+|---|---|---|---|---|---|---|
+| Letting You | 7 | 6 | 0.67 | 0.83 | 6 of 6 | 7 of 7 |
+| Discipline | 88 | 64 | 0.31 | 0.64 | 57 of 64 | 87 of 87 |
+
+Neither column is a measurement of the music. On Letting You, a lookback of 4, 2 or 1 16ths gives pushes of about 4, 2 or 1, on the guitars and the mix alike: the rule takes the earliest strike in the window. Taking the strike with the biggest jump toward the new chord (after the strike against before it) mostly follows the window too, and there the guitars and the mix disagree on 5 of 6 changes. Between strikes a 16th apart at 182 bpm there are about four chroma frames, too few to tell two chords that share most of their notes (Letting You's chords come out as maj7s and m7s around D, Bb and Ab). The "truth" here is the same method on cleaner audio, not labeled change times, so even agreement wouldn't have shown it was right. A real benchmark needs change times someone marked by ear, or the guitar parts as MIDI.
+

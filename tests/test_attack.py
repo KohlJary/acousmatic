@@ -65,3 +65,62 @@ def test_a_part_too_quiet_to_judge_is_left_out():
     y, grid, _ = part(120, "R.......R.......")
     assert attack.rhythm_part(y * 1e-3, grid, ref_rms=0.3) is None
     assert attack.record_form(None) is None
+
+
+CHORDS = {"C": (0, 4, 7), "F": (5, 9, 0), "G": (7, 11, 2), "Am": (9, 0, 4)}
+
+
+def chord_strike(n, name, tau=0.6):
+    t = np.arange(n) / SR
+    tone = sum(np.sin(2 * np.pi * 130.81 * 2 ** (pc / 12) * k * t) / k ** 1.5
+               for pc in CHORDS[name] for k in (1, 2, 3))
+    return 0.1 * tone * np.exp(-t / tau) * np.minimum(1, t / 0.003)
+
+
+def progression(bpm, strikes, bars=4):
+    """strikes: (16th within the song, chord) pairs, each ringing to the next. Returns the audio,
+    the grid, and the spans per-beat chords would report (a change shows on the first beat
+    whose whole length is the new chord)."""
+    beat = 60 / bpm
+    step = beat / 4
+    y = np.zeros(int((bars * 4 + 2) * beat * SR))
+    for i, (k, name) in enumerate(strikes):
+        nxt = strikes[i + 1][0] if i + 1 < len(strikes) else bars * 16
+        s = chord_strike(int((nxt - k) * step * SR), name)
+        t0 = int((beat + k * step) * SR)
+        y[t0:t0 + len(s)] += s
+    beats = beat + np.arange(-1, bars * 4 + 2) * beat
+    grid = np.concatenate([np.linspace(beats[i], beats[i + 1], 4, endpoint=False) for i in range(len(beats) - 1)])
+    g0 = int(np.argmin(np.abs(grid - beat)))
+    spans, prev = [], None
+    for b in range(bars * 4):
+        name = [c for k, c in strikes if k <= b * 4][-1]
+        if name != prev:
+            root, q = CHORDS[name][0], ("m" if name.endswith("m") else "")
+            spans.append({"name": name, "root": root, "quality": q, "start": float(beat + b * beat)})
+            prev = name
+    return y, grid, spans, g0
+
+
+def test_a_pushed_change_lands_on_the_strike_before_the_beat():
+    # C on beat 1; F pushed an 8th ahead of bar 2; G on bar 3's downbeat; Am on bar 4's
+    # (the old chord is struck inside the window too, so the first strike there isn't the answer)
+    strikes = [(0, "C"), (6, "C"), (12, "C"), (14, "F"), (22, "F"), (29, "F"), (32, "G"), (38, "G"),
+               (45, "G"), (48, "Am"), (54, "Am")]
+    y, grid, spans, g0 = progression(120, strikes)
+    hits = [g0 + k for k, _ in strikes]
+    ch = {c["to"]: c for c in attack.changes_on(y, spans, hits, grid)}
+    assert ch["F"]["g"] == g0 + 14 and ch["F"]["push_16ths"] == 2
+    assert ch["G"]["g"] == g0 + 32 and ch["G"]["push_16ths"] == 0
+    assert ch["Am"]["g"] == g0 + 48 and ch["Am"]["push_16ths"] == 0
+
+
+def test_a_change_no_strike_carries_is_said_so():
+    strikes = [(0, "C"), (16, "F"), (32, "G")]
+    y, grid, spans, g0 = progression(120, strikes)
+    hits = [g0, g0 + 16]                     # the G is never struck where we heard strikes
+    ch = {c["to"]: c for c in attack.changes_on(y, spans, hits, grid)}
+    assert ch["F"]["g"] == g0 + 16 and ch["G"]["g"] is None and ch["G"]["push_16ths"] is None
+    assert "changes" not in attack.record_form({"hits": hits})     # not benchmarked well enough for records
+    assert attack.changes_on(y, spans, [], grid) == [] and attack.changes_on(y, spans[:1], hits, grid) == []
+

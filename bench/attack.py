@@ -21,7 +21,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from acousmatic import attack, audio, rhythm, stems  # noqa: E402
+from acousmatic import attack, audio, harmony, rhythm, stems  # noqa: E402
 from acousmatic.audio import SR  # noqa: E402
 from multitrack import _expand, load_stems  # noqa: E402
 
@@ -49,6 +49,7 @@ def run(cfg):
     both = sorted(set(ref["hits"]) & set(est["hits"]))
     rm, em = set(ref["muted"]), set(est["muted"])
     agree = sum((g in rm) == (g in em) for g in both)
+    out["changes"] = changes(st, rh, grid, gt, ref, est)
     out.update({
         "hits": {"f": round(float(f), 3), "p": round(float(p), 3), "r": round(float(r), 3),
                  "ref": len(tr), "est": len(te)},
@@ -60,6 +61,34 @@ def run(cfg):
                   "share_est": round(len(em) / max(1, len(est["hits"])), 3)},
     })
     return out
+
+
+def changes(st, rh, grid, gt, ref, est):
+    """Which strike each chord change lands on. The changes are the mix's own (per-beat chords
+    on bass + other, as records use); truth is changes_on over the isolated guitars and their
+    strikes, the estimate over bass + other and the other stem's strikes. Scored on the changes
+    the guitars carry on a strike."""
+    beat_frames = librosa.time_to_frames(rh.beats, sr=SR, hop_length=stems.HOP)
+    harm = st.bass + st.other
+    spans = harmony.merge(harmony.chords(harm, st.bass, beat_frames)[0], rh.beats)
+    tr = attack.changes_on(gt, spans, ref["hits"], grid)
+    es = {(c["beat_g"], c["to"]): c for c in attack.changes_on(harm, spans, est["hits"], grid)}
+    carried = [c for c in tr if c["g"] is not None]
+    pairs = [(c, es.get((c["beat_g"], c["to"]))) for c in carried]
+    same = sum(1 for c, e in pairs if e and e["g"] == c["g"])
+    near = sum(1 for c, e in pairs if e and e["g"] is not None and abs(e["g"] - c["g"]) <= 1)
+    none = sum(1 for c, e in pairs if not e or e["g"] is None)
+    pushed = [c for c in carried if c["push_16ths"] > 0]
+    pushed_same = sum(1 for c, e in pairs if c["push_16ths"] > 0 and e and e["g"] == c["g"])
+    est_carried = [e for e in es.values() if e["g"] is not None]
+    return {"chord_changes": len(tr), "carried_by_guitars": len(carried),
+            "same_strike": round(same / len(carried), 3) if carried else None,
+            "within_a_16th": round(near / len(carried), 3) if carried else None,
+            "est_found_none": none,
+            "pushed_by_guitars": len(pushed),
+            "pushed_same_strike": round(pushed_same / len(pushed), 3) if pushed else None,
+            "est_pushed": sum(1 for e in est_carried if e["push_16ths"] > 0),
+            "est_carried": len(est_carried)}
 
 
 if __name__ == "__main__":

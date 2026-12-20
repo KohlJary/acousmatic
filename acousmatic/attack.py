@@ -23,12 +23,14 @@ those apart. Benchmarked on the isolated guitars of The Slip (bench/attack.py).
 """
 from __future__ import annotations
 
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 import numpy as np
 
+from . import harmony
 from .audio import SR
 from .instruments import FINE_HOP, _band, _env_db, _hits
+from .stems import HOP
 
 BAND = (80.0, 1500.0)        # where the fall is measured
 ONSET_BAND = (80.0, 4000.0)  # where strikes are found: a pick's attack reaches past the body
@@ -90,6 +92,57 @@ def rhythm_part(other_y: np.ndarray, grid: np.ndarray, ref_rms: float = 0.0) -> 
 TRUST = ("Strikes: F 0.70-0.73 against the isolated guitars of two songs from The Slip; synths and keys "
          "on the same stem strike too. Fall rates are measurements; a muted-or-ringing call isn't made yet "
          "(not benchmarked on palm-muted material).")
+
+
+# Chords are found per beat, so a change a guitarist pushes ahead of the beat (an 8th or a
+# 16th early, the usual anticipation) shows on the beat after it. Which strike it really
+# lands on is looked for by listening between strikes: from each strike to the next, does
+# the sound match the new chord's template better than the old one's?
+#
+# Not in records: on The Slip it doesn't hear where a change lands (bench/RESULTS.md). The
+# strike it picks follows the window's start (a lookback of 4, 2 or 1 16ths gives pushes of
+# about 4, 2 or 1, on the isolated guitars and the mix alike), and on Discipline the mix
+# agrees with the guitars on 31% of changes. It stays here for the bench and the tests.
+LOOKBACK = 4     # 16ths before the per-beat change a strike may carry it (one beat)
+AFTER = 1        # ... and after
+
+
+def _template(span: Dict) -> np.ndarray:
+    return harmony.TEMPLATES[harmony.LABELS.index((span["root"], span["quality"]))]
+
+
+def changes_on(harm_y: np.ndarray, spans: List[Dict], hits: List[int], grid: np.ndarray) -> List[Dict]:
+    """For each change between two chords (not to or from no-chord), the strike it lands on:
+    {"g": grid index or None when no strike carries it, "beat_g": where per-beat chords put it,
+    "from", "to", "push_16ths": how many 16ths ahead of that beat it came}."""
+    if not hits or len(spans) < 2 or not len(grid):
+        return []
+    C = harmony.chroma(harm_y)
+    hits = sorted(hits)
+    last = len(grid) - 1
+
+    def frame(g: int) -> int:
+        return min(C.shape[1] - 1, int(grid[min(g, last)] * SR / HOP))
+
+    out = []
+    for prev, cur in zip(spans, spans[1:]):
+        if prev.get("root") is None or cur.get("root") is None or prev["name"] == cur["name"]:
+            continue
+        gc = int(np.argmin(np.abs(grid - cur["start"])))
+        g_prev = int(np.argmin(np.abs(grid - prev["start"])))
+        old, new = _template(prev), _template(cur)
+        landed = None
+        for g in (h for h in hits if max(g_prev + 1, gc - LOOKBACK) <= h <= gc + AFTER):
+            nxt = next((h for h in hits if h > g), g + 4)
+            f0, f1 = frame(g), max(frame(min(nxt, g + 4)), frame(g) + 1)
+            v = C[:, f0:f1].mean(axis=1)
+            v = v / (np.linalg.norm(v) + 1e-9)
+            if float(v @ new) > float(v @ old):
+                landed = g
+                break
+        out.append({"g": landed, "beat_g": gc, "from": prev["name"], "to": cur["name"],
+                    "push_16ths": None if landed is None else gc - landed})
+    return out
 
 
 def record_form(rp: Optional[Dict]) -> Optional[Dict]:
